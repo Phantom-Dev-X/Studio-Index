@@ -6,17 +6,23 @@ import {
   CrownIcon,
   XIcon,
   HouseIcon,
+  StorefrontIcon,
   PackageIcon,
-  ClipboardTextIcon,
+  ShoppingBagIcon,
   UsersIcon,
-  ChatsCircleIcon,
+  WhatsappLogoIcon,
   ChartBarIcon,
-  MegaphoneIcon,
+  TagIcon,
   GearSixIcon,
 } from "@phosphor-icons/react";
 import logo from "../../../../../public/StudioIndex.png";
 import { NavLink } from "react-router-dom";
 import { useEffect, useState } from "react";
+import {
+  GetSellerHeaderInfo,
+  SELLER_PROFILE_UPDATED_EVENT,
+} from "../../../../services/dashboard/dashboardSettings/SellerSettingsService";
+import type { SellerProfileData } from "../../../../services/dashboard/dashboardSettings/SellerSettingsService";
 
 export interface NavItem {
   id: string;
@@ -39,7 +45,7 @@ const defaultNavItems: NavItem[] = [
   {
     id: "Orders",
     label: "Orders",
-    icon: ClipboardTextIcon,
+    icon: ShoppingBagIcon,
     to: "/dashboard/orders",
     badge: 0,
   },
@@ -47,14 +53,14 @@ const defaultNavItems: NavItem[] = [
   {
     id: "WhatsApp",
     label: "WhatsApp Assistant",
-    icon: ChatsCircleIcon,
+    icon: WhatsappLogoIcon,
     to: "/dashboard/whatsapp",
   },
   { id: "Analytics", label: "Analytics", icon: ChartBarIcon, to: "/dashboard/analytics" },
   {
     id: "Promotions",
     label: "Promotions",
-    icon: MegaphoneIcon,
+    icon: TagIcon,
     to: "/dashboard/promotions",
   },
   { id: "Settings", label: "Settings", icon: GearSixIcon, to: "/dashboard/settings" },
@@ -74,6 +80,42 @@ export function SideNavbar({
   navItems: externalNavItems,
 }: SideNavbarProps = {}) {
   const [internalIsOpen, setInternalIsOpen] = useState(false);
+  const [sellerInfo, setSellerInfo] = useState<{
+    storeName: string;
+    username: string;
+    avatarUrl: string | null;
+  }>({
+    storeName: "My Store",
+    username: "",
+    avatarUrl: null,
+  });
+
+  useEffect(() => {
+    let mounted = true;
+    GetSellerHeaderInfo().then((info) => {
+      if (mounted && info) setSellerInfo(info);
+    });
+
+    const handleProfileUpdate = (e: Event) => {
+      const detail = (e as CustomEvent<Partial<SellerProfileData>>).detail;
+      if (!detail) return;
+      setSellerInfo((prev) => ({
+        storeName: detail.store_name ?? detail.full_name ?? prev.storeName,
+        username: detail.username ?? prev.username,
+        avatarUrl:
+          detail.avatar_url !== undefined ? detail.avatar_url : prev.avatarUrl,
+      }));
+    };
+
+    window.addEventListener(SELLER_PROFILE_UPDATED_EVENT, handleProfileUpdate);
+    return () => {
+      mounted = false;
+      window.removeEventListener(
+        SELLER_PROFILE_UPDATED_EVENT,
+        handleProfileUpdate,
+      );
+    };
+  }, []);
 
   const isMobileMenuOpen = externalIsOpen !== undefined ? externalIsOpen : internalIsOpen;
   const setIsMobileMenuOpen = externalSetIsOpen !== undefined ? externalSetIsOpen : setInternalIsOpen;
@@ -195,12 +237,20 @@ export function SideNavbar({
 
         {/* Seller Profile Pill */}
         <div className="flex items-center gap-3 border border-[#231e15] rounded-2xl p-3 mt-3 bg-[#110f0c]">
-          <div className="w-10 h-10 rounded-full bg-[#5d46e2] text-white font-bold text-base grid place-items-center shrink-0 shadow-md">
-            T
+          <div className="w-10 h-10 rounded-full bg-[#5d46e2] text-white font-bold text-base grid place-items-center shrink-0 shadow-md overflow-hidden">
+            {sellerInfo.avatarUrl ? (
+              <img
+                src={sellerInfo.avatarUrl}
+                alt={sellerInfo.storeName}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              (sellerInfo.storeName?.[0] || "S").toUpperCase()
+            )}
           </div>
           <div className="min-w-0 flex-1">
             <b className="flex items-center gap-1.5 text-xs lg:text-sm xl:text-base font-semibold truncate text-white">
-              <span>Tomi Store</span>
+              <span className="truncate">{sellerInfo.storeName}</span>
               <CrownIcon
                 size={14}
                 weight="fill"
@@ -208,7 +258,7 @@ export function SideNavbar({
               />
             </b>
             <small className="block text-[#88837a] text-xs truncate">
-              Premium Plan
+              {sellerInfo.username ? `@${sellerInfo.username}` : "Seller Account"}
             </small>
           </div>
           <span className="text-[#88837a] shrink-0">

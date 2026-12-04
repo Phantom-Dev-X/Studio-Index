@@ -25,7 +25,9 @@ export function addToCart(
         } else if (aim === 'subtract') {
             const existingCartIndex = rawCart.findIndex((item: any) => item.id === ProductProp.id)
             if (existingCartIndex !== -1) {
-                rawCart[existingCartIndex].quantity > 0 ? rawCart[existingCartIndex].quantity -= 1 : null
+                if (rawCart[existingCartIndex].quantity > 0) {
+                    rawCart[existingCartIndex].quantity -= 1;
+                }
 
                 localStorage.setItem('cart', JSON.stringify(rawCart))
                 if (setReload) { setReload(!reload) }

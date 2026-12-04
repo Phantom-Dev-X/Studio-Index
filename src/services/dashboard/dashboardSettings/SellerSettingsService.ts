@@ -1,0 +1,127 @@
+import supabase from "../../../lib/supabase";
+
+export interface SellerProfileData {
+  id: string;
+  username?: string | null;
+  store_name?: string | null;
+  email?: string | null;
+  avatar_url?: string | null;
+  full_name?: string | null;
+  phone?: string | null;
+  business_name?: string | null;
+  tagline?: string | null;
+  about?: string | null;
+  support_email?: string | null;
+  store_address?: string | null;
+  whatsapp_number?: string | null;
+  instagram?: string | null;
+  twitter?: string | null;
+  min_order_amount?: number | null;
+}
+
+export const SELLER_PROFILE_UPDATED_EVENT = "seller-profile-updated";
+
+export function notifySellerProfileUpdated(partial: Partial<SellerProfileData>) {
+  window.dispatchEvent(
+    new CustomEvent(SELLER_PROFILE_UPDATED_EVENT, { detail: partial }),
+  );
+}
+
+export async function GetSellerProfile(): Promise<{
+  profile: SellerProfileData | null;
+  authEmail: string | null;
+}> {
+  const { data: sessionData, error: sessionError } =
+    await supabase.auth.getSession();
+
+  if (sessionError || !sessionData.session) {
+    return { profile: null, authEmail: null };
+  }
+
+  const user = sessionData.session.user;
+
+  const { data, error } = await supabase
+    .from("sellers")
+    .select("*")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Failed to fetch seller profile:", error.message);
+    return { profile: null, authEmail: user.email ?? null };
+  }
+
+  return {
+    profile: (data as SellerProfileData) ?? null,
+    authEmail: user.email ?? null,
+  };
+}
+
+export async function GetSellerHeaderInfo(): Promise<{
+  storeName: string;
+  username: string;
+  avatarUrl: string | null;
+} | null> {
+  const { data: sessionData, error: sessionError } =
+    await supabase.auth.getSession();
+
+  if (sessionError || !sessionData.session) {
+    return null;
+  }
+
+  const user = sessionData.session.user;
+
+  const { data, error } = await supabase
+    .from("sellers")
+    .select("store_name, username, avatar_url, full_name")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (error || !data) {
+    const metaName =
+      (user.user_metadata?.store_name as string | undefined) || "My Store";
+    return {
+      storeName: metaName,
+      username: (user.user_metadata?.username as string | undefined) || "",
+      avatarUrl: null,
+    };
+  }
+
+  return {
+    storeName:
+      data.store_name ||
+      data.full_name ||
+      (user.user_metadata?.store_name as string | undefined) ||
+      "My Store",
+    username: data.username || "",
+    avatarUrl: data.avatar_url || null,
+  };
+}
+
+export async function UpdateSellerProfile(
+  updates: Partial<Omit<SellerProfileData, "id">>,
+): Promise<SellerProfileData> {
+  const { data: sessionData, error: sessionError } =
+    await supabase.auth.getSession();
+
+  if (sessionError || !sessionData.session) {
+    throw new Error(sessionError?.message || "Not authenticated");
+  }
+
+  const userId = sessionData.session.user.id;
+
+  const { data, error } = await supabase
+    .from("sellers")
+    .update(updates)
+    .eq("id", userId)
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  const updated = data as SellerProfileData;
+  notifySellerProfileUpdated(updated);
+  return updated;
+}

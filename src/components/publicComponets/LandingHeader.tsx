@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, Link } from "react-router-dom";
+import supabase from "../../lib/supabase";
 import {
     ArrowRightIcon,
     ArrowUpRight,
@@ -25,6 +26,31 @@ const navItems = [
 export function LandingHeader() {
     const [isDark, setIsDark] = useState(true);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [isLoggedIn, setIsLoggedIn] = useState(false);
+
+    useEffect(() => {
+        let isMounted = true;
+        const checkSession = async () => {
+            if (!supabase) return;
+            const { data } = await supabase.auth.getSession();
+            if (isMounted) {
+                setIsLoggedIn(!!data?.session);
+            }
+        };
+
+        checkSession();
+
+        const { data: subData } = supabase?.auth.onAuthStateChange((_event, session) => {
+            if (isMounted) {
+                setIsLoggedIn(!!session);
+            }
+        }) || { data: { subscription: null } };
+
+        return () => {
+            isMounted = false;
+            subData?.subscription?.unsubscribe();
+        };
+    }, []);
 
     // Prevent background scrolling & allow Escape close when modal is open
     useEffect(() => {
@@ -125,14 +151,14 @@ export function LandingHeader() {
                             </div>
                         </button>
 
-                        {/* Login Gold Button */}
-                        <a
-                            href="/login"
+                        {/* Login / Dashboard Gold Button */}
+                        <Link
+                            to={isLoggedIn ? "/dashboard" : "/login"}
                             className="bg-gradient-gold text-[#1a1204] font-semibold text-[clamp(11px,2.6vw,13px)] px-3.5 sm:px-5 py-1.5 sm:py-2.5 rounded-full shadow-gold-glow hover:shadow-gold-hover hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 flex items-center gap-1 sm:gap-1.5 whitespace-nowrap cursor-pointer shrink-0"
                         >
-                            <span>Login</span>
+                            <span>{isLoggedIn ? "Go to Dashboard" : "Log In"}</span>
                             <ArrowRightIcon size={11} weight="bold" className="shrink-0" />
-                        </a>
+                        </Link>
 
                         {/* Sharp Morphing Hamburger Toggle */}
                         <button
@@ -275,14 +301,14 @@ export function LandingHeader() {
                         {/* Bottom Action Dock */}
                         <div className="px-3 pt-2.5 pb-3 border-t border-white/[0.07] bg-white/[0.015] flex flex-col gap-2.5">
                             <div className="grid grid-cols-2 gap-2">
-                                <a
-                                    href="#login"
+                                <Link
+                                    to={isLoggedIn ? "/dashboard" : "/login"}
                                     onClick={() => setMobileMenuOpen(false)}
                                     className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl border border-white/12 bg-white/[0.03] hover:bg-white/[0.07] hover:border-white/25 text-white/90 text-xs font-medium transition-colors"
                                 >
                                     <SignIn size={14} weight="bold" className="text-[#a3a3a3]" />
-                                    <span>Login</span>
-                                </a>
+                                    <span>{isLoggedIn ? "Dashboard" : "Log In"}</span>
+                                </Link>
                                 <a
                                     href="#pricing"
                                     onClick={() => setMobileMenuOpen(false)}

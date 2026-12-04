@@ -2,6 +2,7 @@ import { ArrowRightIcon, ShieldCheckIcon } from "@phosphor-icons/react/dist/ssr"
 import { AnonymousCard } from "./AnonymousCard";
 import { useNavigate } from "react-router-dom";
 
+const CURRENT_YEAR = new Date().getFullYear();
 
 export function Footer() {
     const navigate = useNavigate();
@@ -160,7 +161,7 @@ export function Footer() {
                     className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-8 text-[11px] font-sans"
                     style={{ borderTop: "1px solid rgba(255,255,255,0.06)", color: "#737373" }}
                 >
-                    <p>© {new Date().getFullYear()} Studio Index Inc. All rights reserved.</p>
+                    <p>© {CURRENT_YEAR} Studio Index Inc. All rights reserved.</p>
                     <p className="font-mono text-[10px]" style={{ color: "#a3a3a3" }}>
                         CRAFTED WITH REACT &amp; TAILWIND <span style={{ color: "#fbbf24" }}>◆</span> LAGOS, NG
                     </p>

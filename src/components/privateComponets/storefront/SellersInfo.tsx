@@ -199,7 +199,11 @@ export function SellersInfo({ username, setIsBagOpen, count }: { username?: stri
 
     function Pills() {
         const tagsArray = [...infoData.business_tags];
-        (tagsArray.length === 1 ? tagsArray.push('Verified Merchant', 'Standard User') : tagsArray.length === 2 ? tagsArray.push('Verified Merchant') : null)
+        if (tagsArray.length === 1) {
+            tagsArray.push('Verified Merchant', 'Standard User');
+        } else if (tagsArray.length === 2) {
+            tagsArray.push('Verified Merchant');
+        }
         return (
             (tagsArray.map((prop) => {
                 return (

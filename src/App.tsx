@@ -31,6 +31,9 @@ const ContactPage = lazy(() =>
   ),
 );
 const LoginPage = lazy(() => import("./pages/LoginPage"));
+const ForgotPassword = lazy(() => import("./pages/ForgotPassword"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const AuthCallback = lazy(() => import("./pages/AuthCallback"));
 const DashboardPage = lazy(() => import("./pages/dashboardPage"));
 const DashboardProducts = lazy(
   () =>
@@ -39,6 +42,26 @@ const DashboardProducts = lazy(
 const DashboardOrders = lazy(
   () =>
     import("./components/privateComponets/dashboard/dasboardOrders/DashboardOrders"),
+);
+const DashboardCustomers = lazy(
+  () =>
+    import("./components/privateComponets/dashboard/dashboardCustomers/DashboardCustomers"),
+);
+const DashboardWhatsapp = lazy(
+  () =>
+    import("./components/privateComponets/dashboard/dashboardWhatsapp/DashboardWhatsapp"),
+);
+const DashboardAnalytics = lazy(
+  () =>
+    import("./components/privateComponets/dashboard/dashboardAnalytics/DashboardAnalytics"),
+);
+const DashboardPromotions = lazy(
+  () =>
+    import("./components/privateComponets/dashboard/dashboardPromotions/DashboardPromotions"),
+);
+const DashboardSettings = lazy(
+  () =>
+    import("./components/privateComponets/dashboard/dashboardSettings/DashboardSettings"),
 );
 
 export default function App() {
@@ -54,9 +77,17 @@ export default function App() {
           <Route path="/about" element={<AboutPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/dashboard/products" element={<DashboardProducts />} />
           <Route path="/dashboard/orders" element={<DashboardOrders />} />
+          <Route path="/dashboard/customers" element={<DashboardCustomers />} />
+          <Route path="/dashboard/whatsapp" element={<DashboardWhatsapp />} />
+          <Route path="/dashboard/analytics" element={<DashboardAnalytics />} />
+          <Route path="/dashboard/promotions" element={<DashboardPromotions />} />
+          <Route path="/dashboard/settings" element={<DashboardSettings />} />
         </Routes>
       </Suspense>
     </BrowserRouter>

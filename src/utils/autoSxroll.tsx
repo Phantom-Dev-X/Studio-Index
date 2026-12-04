@@ -10,10 +10,14 @@ export function AutoScroll() {
     useLayoutEffect(() => {
         // If there's an anchor hash (e.g. #pricing, #features), scroll to it
         if (hash) {
-            const el = document.querySelector(hash);
-            if (el) {
-                el.scrollIntoView({ behavior: "smooth" });
-                return;
+            try {
+                const el = document.querySelector(hash);
+                if (el) {
+                    el.scrollIntoView({ behavior: "smooth" });
+                    return;
+                }
+            } catch {
+                // If hash is not a valid CSS selector (e.g. Supabase OAuth / auth callback hash tokens like #access_token=...), ignore it safely
             }
         }
 

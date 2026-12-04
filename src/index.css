@@ -1226,3 +1226,31 @@ html[data-perf="low"] [class*="aboutShimmer"] {
     background-color: #111111;
     color: #f6b91c;
 }
+
+
+/* ============================================================
+   DASHBOARD SCROLLBARS FOR FIXED 100VH CONTAINERS
+   ============================================================ */
+.dash-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: #231e15 transparent;
+}
+
+.dash-scrollbar::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+    display: block;
+}
+
+.dash-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.dash-scrollbar::-webkit-scrollbar-thumb {
+    background: #231e15;
+    border-radius: 9999px;
+}
+
+.dash-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #f6b91c44;
+}

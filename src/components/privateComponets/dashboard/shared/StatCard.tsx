@@ -2,6 +2,7 @@ import { ArrowUpIcon } from "@phosphor-icons/react";
 import type { Icon } from "@phosphor-icons/react";
 import { Sparkline } from "../dashboardHome/mainContent/sparklinesGraph";
 
+
 export interface StatCardData {
   label: string;
   value: string;
@@ -21,6 +22,8 @@ export function StatCard({
   sparkData,
   gradientId,
 }: StatCardData) {
+
+
   return (
     <div
       className="relative overflow-hidden rounded-2xl bg-[#110f0c] border border-[#231e15] p-4 sm:p-5 md:p-6 flex flex-col justify-between min-h-[120px] sm:min-h-[140px] md:min-h-[150px] group transition-all duration-300"
@@ -72,6 +75,5 @@ export function StatCard({
         <Sparkline data={sparkData} color={color} gradientId={gradientId} />
       </div>
     </div>
-  );
+  )
 }
-

@@ -1,5 +1,10 @@
 import { BellIcon, ListIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import {
+  GetSellerHeaderInfo,
+  SELLER_PROFILE_UPDATED_EVENT,
+} from "../../../../services/dashboard/dashboardSettings/SellerSettingsService";
+import type { SellerProfileData } from "../../../../services/dashboard/dashboardSettings/SellerSettingsService";
 
 interface HeaderProps {
   onOpenMobileMenu?: () => void;
@@ -15,6 +20,44 @@ export default function Header({
   setSearchQuery: externalSetQuery,
 }: HeaderProps = {}) {
   const [internalQuery, setInternalQuery] = useState("");
+  const [sellerInfo, setSellerInfo] = useState<{
+    storeName: string;
+    avatarUrl: string | null;
+  }>({
+    storeName: "Store",
+    avatarUrl: null,
+  });
+
+  useEffect(() => {
+    let mounted = true;
+    GetSellerHeaderInfo().then((info) => {
+      if (mounted && info) {
+        setSellerInfo({
+          storeName: info.storeName,
+          avatarUrl: info.avatarUrl,
+        });
+      }
+    });
+
+    const handleProfileUpdate = (e: Event) => {
+      const detail = (e as CustomEvent<Partial<SellerProfileData>>).detail;
+      if (!detail) return;
+      setSellerInfo((prev) => ({
+        storeName: detail.store_name ?? detail.full_name ?? prev.storeName,
+        avatarUrl:
+          detail.avatar_url !== undefined ? detail.avatar_url : prev.avatarUrl,
+      }));
+    };
+
+    window.addEventListener(SELLER_PROFILE_UPDATED_EVENT, handleProfileUpdate);
+    return () => {
+      mounted = false;
+      window.removeEventListener(
+        SELLER_PROFILE_UPDATED_EVENT,
+        handleProfileUpdate,
+      );
+    };
+  }, []);
 
   const query = externalQuery !== undefined ? externalQuery : internalQuery;
   const setQuery = externalSetQuery !== undefined ? externalSetQuery : setInternalQuery;
@@ -72,8 +115,16 @@ export default function Header({
           </span>
         </button>
 
-        <div className="w-10 h-10 lg:w-11 lg:h-11 rounded-full bg-[#5d46e2] text-white font-bold text-base lg:text-lg flex items-center justify-center select-none shadow-md">
-          T
+        <div className="w-10 h-10 lg:w-11 lg:h-11 rounded-full bg-[#5d46e2] text-white font-bold text-base lg:text-lg flex items-center justify-center select-none shadow-md overflow-hidden">
+          {sellerInfo.avatarUrl ? (
+            <img
+              src={sellerInfo.avatarUrl}
+              alt={sellerInfo.storeName}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            (sellerInfo.storeName?.[0] || "S").toUpperCase()
+          )}
         </div>
       </div>
     </header>

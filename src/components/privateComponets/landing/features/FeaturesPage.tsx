@@ -134,8 +134,11 @@ export function FeaturesPage() {
         }
 
         if (isDeleting && charIndex === 0) {
-            setIsDeleting(false);
-            setHandleIndex((prev) => (prev + 1) % STORE_HANDLES.length);
+            const timer = setTimeout(() => {
+                setIsDeleting(false);
+                setHandleIndex((prev) => (prev + 1) % STORE_HANDLES.length);
+            }, 300);
+            return () => clearTimeout(timer);
         }
     }, [charIndex, isDeleting, handleIndex]);
 
