@@ -60,8 +60,8 @@ export default function Authenticate() {
             <div className="w-full max-w-[880px] mx-auto">
                 <div
                     className={`relative overflow-hidden rounded-3xl border border-[#1a1712] bg-gradient-to-b from-[#0c0b09] to-[#080706] p-6 sm:p-10 lg:p-12 shadow-[0_0_60px_rgba(0,0,0,0.5)] transition-all duration-700 ease-out ${mounted
-                            ? "opacity-100 translate-y-0 scale-100"
-                            : "opacity-0 translate-y-6 scale-[0.98]"
+                        ? "opacity-100 translate-y-0 scale-100"
+                        : "opacity-0 translate-y-6 scale-[0.98]"
                         }`}
                 >
                     {/* top gold hairline */}
@@ -73,8 +73,8 @@ export default function Authenticate() {
                     {/* lock badge */}
                     <div
                         className={`flex justify-center transition-all duration-700 delay-100 ${mounted
-                                ? "opacity-100 translate-y-0"
-                                : "opacity-0 translate-y-4"
+                            ? "opacity-100 translate-y-0"
+                            : "opacity-0 translate-y-4"
                             }`}
                     >
                         <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-[#ffd35c] to-[#f6b91c] shadow-[0_0_35px_rgba(246,185,28,0.55)]">
@@ -92,8 +92,8 @@ export default function Authenticate() {
                     {/* heading */}
                     <div
                         className={`mt-6 text-center transition-all duration-700 delay-150 ${mounted
-                                ? "opacity-100 translate-y-0"
-                                : "opacity-0 translate-y-4"
+                            ? "opacity-100 translate-y-0"
+                            : "opacity-0 translate-y-4"
                             }`}
                     >
                         <h1 className="text-[clamp(1.6rem,5vw,2.4rem)] font-bold leading-tight text-white">
@@ -112,8 +112,8 @@ export default function Authenticate() {
                     {/* CTA buttons */}
                     <div
                         className={`mt-8 flex flex-col sm:flex-row items-center justify-center gap-3 transition-all duration-700 delay-200 ${mounted
-                                ? "opacity-100 translate-y-0"
-                                : "opacity-0 translate-y-4"
+                            ? "opacity-100 translate-y-0"
+                            : "opacity-0 translate-y-4"
                             }`}
                     >
                         <button
@@ -148,8 +148,8 @@ export default function Authenticate() {
                     {/* feature row */}
                     <div
                         className={`mt-10 grid grid-cols-1 sm:grid-cols-3 gap-4 transition-all duration-700 delay-300 ${mounted
-                                ? "opacity-100 translate-y-0"
-                                : "opacity-0 translate-y-4"
+                            ? "opacity-100 translate-y-0"
+                            : "opacity-0 translate-y-4"
                             }`}
                     >
                         {features.map((f) => (

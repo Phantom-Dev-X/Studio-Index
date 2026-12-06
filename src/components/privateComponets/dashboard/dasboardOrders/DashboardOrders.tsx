@@ -1,6 +1,4 @@
 import { useEffect, useState, useMemo } from "react";
-import Header from "../dashboardHome/Header";
-import { SideNavbar } from "../dashboardHome/SideNavbar";
 import {
   Package,
   Clock,
@@ -513,13 +511,12 @@ function OrderDetailsView({
             <div key={idx} className="flex items-start gap-3 relative pl-6">
               {/* Dot */}
               <div
-                className={`absolute left-0 top-0.5 w-4 h-4 rounded-full flex items-center justify-center ${
-                  step.completed && !step.current
-                    ? "bg-[#22c55e] text-black"
-                    : step.current
+                className={`absolute left-0 top-0.5 w-4 h-4 rounded-full flex items-center justify-center ${step.completed && !step.current
+                  ? "bg-[#22c55e] text-black"
+                  : step.current
                     ? "bg-[#f6b91c] text-black animate-pulse"
                     : "bg-[#231e15] border border-[#383124]"
-                }`}
+                  }`}
               >
                 {step.completed && !step.current && (
                   <Check size={10} weight="bold" />
@@ -530,9 +527,8 @@ function OrderDetailsView({
               </div>
               <div>
                 <p
-                  className={`text-xs font-semibold ${
-                    step.completed || step.current ? "text-white" : "text-[#6a6456]"
-                  }`}
+                  className={`text-xs font-semibold ${step.completed || step.current ? "text-white" : "text-[#6a6456]"
+                    }`}
                 >
                   {step.title}
                 </p>
@@ -660,10 +656,10 @@ function mapSupabaseOrderToOrderItem(
   const formattedDate =
     createdDate && !Number.isNaN(createdDate.getTime())
       ? createdDate.toLocaleDateString("en-GB", {
-          day: "2-digit",
-          month: "short",
-          year: "numeric",
-        })
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      })
       : "—";
 
   const subtotal = Number(row.subtotal ?? Math.max(0, total - deliveryFee)) || 0;
@@ -811,8 +807,8 @@ export default function DashboardOrders() {
     () =>
       statsOrders.length > 0
         ? Math.round(
-            statsOrders.reduce((sum, o) => sum + o.total, 0) / statsOrders.length,
-          )
+          statsOrders.reduce((sum, o) => sum + o.total, 0) / statsOrders.length,
+        )
         : 0,
     [statsOrders],
   );
@@ -923,8 +919,8 @@ export default function DashboardOrders() {
             item.title === "Shipped"
               ? { ...item, completed: true, current: true, time: "Just now" }
               : item.title === "Processing"
-              ? { ...item, current: false }
-              : item,
+                ? { ...item, current: false }
+                : item,
           );
           return {
             ...ord,
@@ -946,525 +942,509 @@ export default function DashboardOrders() {
   };
 
   return (
-    <div className="min-h-screen xl:h-screen w-full bg-[#070707] text-[#f5f1e6] flex font-sans antialiased selection:bg-[#f6b91c]/30 selection:text-[#f6b91c] xl:overflow-hidden">
-      {/* ─── Sidebar (Self-contained, no props required) ─── */}
-      <SideNavbar />
+    <>
+      <main className="flex-1 p-3 sm:p-5 lg:p-6 overflow-y-auto xl:overflow-hidden xl:min-h-0 xl:flex xl:flex-col dash-scrollbar">
+        {/* Max-width container to prevent over-stretching on TVs / large ultra-wides */}
+        <div className="w-full max-w-[1600px] 2xl:max-w-[1680px] mx-auto flex-1 xl:min-h-0 flex flex-col space-y-3 sm:space-y-4">
 
-      {/* ─── Main Content Column ─── */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-screen xl:h-screen xl:overflow-hidden">
-        {/* Top Navbar Header */}
-        <Header />
-
-        {/* ─── Main Container: Normal vertical scrolling on mobile, strictly locked to 100vh on desktop ─── */}
-        <main className="flex-1 p-3 sm:p-5 lg:p-6 overflow-y-auto xl:overflow-hidden xl:min-h-0 xl:flex xl:flex-col dash-scrollbar">
-          {/* Max-width container to prevent over-stretching on TVs / large ultra-wides */}
-          <div className="w-full max-w-[1600px] 2xl:max-w-[1680px] mx-auto flex-1 xl:min-h-0 flex flex-col space-y-3 sm:space-y-4">
-            
-            {/* ─── 1. Page Title & Action Bar (Shrink-0) ─── */}
-            <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-[#f6b91c]/15 border border-[#f6b91c]/25 flex items-center justify-center text-[#f6b91c] shrink-0 shadow-[0_0_16px_rgba(246,185,28,0.12)]">
-                  <Package size={26} weight="fill" className="text-[#f6b91c]" />
-                </div>
-                <div>
-                  <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white tracking-tight leading-none">
-                    Orders
-                  </h1>
-                  <p className="text-[11px] sm:text-xs text-[#88837a] mt-1 font-normal">
-                    Track, manage and fulfil your customer orders.
-                  </p>
-                </div>
+          {/* ─── 1. Page Title & Action Bar (Shrink-0) ─── */}
+          <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-[#f6b91c]/15 border border-[#f6b91c]/25 flex items-center justify-center text-[#f6b91c] shrink-0 shadow-[0_0_16px_rgba(246,185,28,0.12)]">
+                <Package size={26} weight="fill" className="text-[#f6b91c]" />
               </div>
+              <div>
+                <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-white tracking-tight leading-none">
+                  Orders
+                </h1>
+                <p className="text-[11px] sm:text-xs text-[#88837a] mt-1 font-normal">
+                  Track, manage and fulfil your customer orders.
+                </p>
+              </div>
+            </div>
 
-              {/* Right Side Buttons: Stats Date Filter + Export Orders */}
-              <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
-                <div data-orders-dropdown className="relative">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsStatsDateOpen((prev) => !prev);
-                      setIsPaymentDropdownOpen(false);
-                      setIsTableDateOpen(false);
-                    }}
-                    className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#110f0c] border border-[#231e15] hover:border-[#f6b91c]/40 text-[#d4cfc5] text-xs font-medium transition-all duration-200 cursor-pointer"
-                  >
-                    <CalendarBlank size={15} className="text-[#88837a]" />
-                    <span>{statsDateLabel}</span>
-                    <CaretDown size={13} className="text-[#88837a]" />
-                  </button>
-                  {isStatsDateOpen && (
-                    <div className="absolute left-0 sm:left-auto sm:right-0 top-full mt-2 w-44 bg-[#14120e] border border-[#231e15] rounded-xl shadow-2xl py-1 z-50 text-left">
-                      {DATE_RANGE_OPTIONS.map((opt) => (
-                        <div
-                          key={opt.value}
-                          onClick={() => {
-                            setStatsDateRange(opt.value);
-                            setIsStatsDateOpen(false);
-                          }}
-                          className={`px-3 py-1.5 text-xs cursor-pointer hover:bg-[#1f1b13] hover:text-[#f6b91c] ${
-                            statsDateRange === opt.value
-                              ? "text-[#f6b91c] font-semibold"
-                              : "text-[#b0aaa0]"
-                          }`}
-                        >
-                          {opt.label}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
+            {/* Right Side Buttons: Stats Date Filter + Export Orders */}
+            <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+              <div data-orders-dropdown className="relative">
                 <button
                   type="button"
-                  onClick={handleExportOrders}
-                  disabled={filteredOrders.length === 0}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#ffd35c] to-[#f6b91c] hover:from-[#ffe082] hover:to-[#f7c033] text-[#161100] font-bold text-xs shadow-[0_4px_16px_rgba(246,185,28,0.25)] hover:-translate-y-0.5 active:scale-95 transition-all duration-200 cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
+                  onClick={() => {
+                    setIsStatsDateOpen((prev) => !prev);
+                    setIsPaymentDropdownOpen(false);
+                    setIsTableDateOpen(false);
+                  }}
+                  className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-[#110f0c] border border-[#231e15] hover:border-[#f6b91c]/40 text-[#d4cfc5] text-xs font-medium transition-all duration-200 cursor-pointer"
                 >
-                  <Export size={15} weight="bold" />
-                  <span>Export Orders</span>
+                  <CalendarBlank size={15} className="text-[#88837a]" />
+                  <span>{statsDateLabel}</span>
+                  <CaretDown size={13} className="text-[#88837a]" />
                 </button>
-              </div>
-            </div>
-
-            {/* ─── 2. Top 4 Stat Cards Row (Shrink-0, compact height) ─── */}
-            <div className="shrink-0 grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
-              {/* 1. Total Orders */}
-              <div className="relative overflow-hidden rounded-2xl bg-[#110f0c] border border-[#231e15] p-3.5 sm:p-4 flex flex-col justify-between min-h-[105px] hover:border-[#f6b91c]/50 transition-all duration-300 group">
-                <div className="relative z-10 flex items-start gap-3">
-                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#f6b91c]/15 border border-[#f6b91c]/30 flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(246,185,28,0.18)]">
-                    <Package size={20} weight="fill" className="text-[#f6b91c]" />
-                  </div>
-                  <div>
-                    <span className="text-[11px] sm:text-xs font-medium text-[#88837a] block leading-tight">
-                      Total Orders
-                    </span>
-                    <h3 className="text-xl sm:text-2xl font-bold text-white tracking-tight mt-0.5 leading-none">
-                      {totalOrdersCount}
-                    </h3>
-                    <div className="flex items-center gap-1 text-[11px] font-semibold text-[#22c55e] mt-1">
-                      <ArrowUp size={11} weight="bold" />
-                      <span>All orders</span>
-                    </div>
-                  </div>
-                </div>
-                <div className="absolute right-0 bottom-0 w-[50%] h-[45px] pointer-events-none overflow-hidden">
-                  <StatSparkline
-                    color="#f6b91c"
-                    pathD="M 0 45 C 30 40, 50 25, 75 32 C 100 38, 125 15, 160 22"
-                  />
-                </div>
-              </div>
-
-              {/* 2. Pending */}
-              <div className="relative overflow-hidden rounded-2xl bg-[#110f0c] border border-[#231e15] p-3.5 sm:p-4 flex flex-col justify-between min-h-[105px] hover:border-[#ff941c]/50 transition-all duration-300 group">
-                <div className="relative z-10 flex items-start gap-3">
-                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#ff941c]/15 border border-[#ff941c]/30 flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(255,148,28,0.18)]">
-                    <Clock size={20} weight="fill" className="text-[#ff941c]" />
-                  </div>
-                  <div>
-                    <span className="text-[11px] sm:text-xs font-medium text-[#88837a] block leading-tight">
-                      Pending
-                    </span>
-                    <h3 className="text-xl sm:text-2xl font-bold text-white tracking-tight mt-0.5 leading-none">
-                      {pendingPaymentCount}
-                    </h3>
-                    <div className="flex items-center gap-1 text-[11px] font-semibold text-[#ff941c] mt-1">
-                      <span>Awaiting payment</span>
-                    </div>
-                  </div>
-                </div>
-                <div className="absolute right-0 bottom-0 w-[50%] h-[45px] pointer-events-none overflow-hidden">
-                  <StatSparkline
-                    color="#ff941c"
-                    pathD="M 0 50 C 35 48, 60 30, 95 38 C 120 44, 135 25, 160 30"
-                  />
-                </div>
-              </div>
-
-              {/* 3. Failed */}
-              <div className="relative overflow-hidden rounded-2xl bg-[#110f0c] border border-[#231e15] p-3.5 sm:p-4 flex flex-col justify-between min-h-[105px] hover:border-rose-500/50 transition-all duration-300 group">
-                <div className="relative z-10 flex items-start gap-3">
-                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(244,63,94,0.18)]">
-                    <WarningCircle size={20} weight="fill" className="text-rose-400" />
-                  </div>
-                  <div>
-                    <span className="text-[11px] sm:text-xs font-medium text-[#88837a] block leading-tight">
-                      Failed
-                    </span>
-                    <h3 className="text-xl sm:text-2xl font-bold text-white tracking-tight mt-0.5 leading-none">
-                      {failedPaymentCount}
-                    </h3>
-                    <div className="flex items-center gap-1 text-[11px] font-semibold text-rose-400 mt-1">
-                      <span>Payment failed</span>
-                    </div>
-                  </div>
-                </div>
-                <div className="absolute right-0 bottom-0 w-[50%] h-[45px] pointer-events-none overflow-hidden">
-                  <StatSparkline
-                    color="#f43f5e"
-                    pathD="M 0 46 C 30 46, 65 20, 100 28 C 125 35, 140 18, 160 25"
-                  />
-                </div>
-              </div>
-
-              {/* 4. Paid */}
-              <div className="relative overflow-hidden rounded-2xl bg-[#110f0c] border border-[#231e15] p-3.5 sm:p-4 flex flex-col justify-between min-h-[105px] hover:border-[#22c55e]/50 transition-all duration-300 group">
-                <div className="relative z-10 flex items-start gap-3">
-                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#22c55e]/15 border border-[#22c55e]/30 flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(34,197,94,0.18)]">
-                    <CheckCircle size={20} weight="fill" className="text-[#22c55e]" />
-                  </div>
-                  <div>
-                    <span className="text-[11px] sm:text-xs font-medium text-[#88837a] block leading-tight">
-                      Paid
-                    </span>
-                    <h3 className="text-xl sm:text-2xl font-bold text-white tracking-tight mt-0.5 leading-none">
-                      {paidPaymentCount}
-                    </h3>
-                    <div className="flex items-center gap-1 text-[11px] font-semibold text-[#22c55e] mt-1">
-                      <ArrowUp size={11} weight="bold" />
-                      <span>Confirmed</span>
-                    </div>
-                  </div>
-                </div>
-                <div className="absolute right-0 bottom-0 w-[50%] h-[45px] pointer-events-none overflow-hidden">
-                  <StatSparkline
-                    color="#22c55e"
-                    pathD="M 0 52 C 30 45, 60 35, 90 28 C 120 20, 140 30, 160 18"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* ─── 3. Revenue & Order Summary Strip (Shrink-0) ─── */}
-            <div className="shrink-0 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#110f0c] border border-[#231e15]">
-                <span className="text-xs text-[#88837a] font-medium">
-                  Paid Revenue
-                </span>
-                <span className="text-xs sm:text-sm font-bold text-[#22c55e]">
-                  ₦{paidRevenue.toLocaleString()}
-                </span>
-              </div>
-              <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#110f0c] border border-[#231e15]">
-                <span className="text-xs text-[#88837a] font-medium">
-                  Pending Value
-                </span>
-                <span className="text-xs sm:text-sm font-bold text-[#ff941c]">
-                  ₦{pendingRevenue.toLocaleString()}
-                </span>
-              </div>
-              <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#110f0c] border border-[#231e15]">
-                <span className="text-xs text-[#88837a] font-medium">
-                  Avg. Order Value
-                </span>
-                <span className="text-xs sm:text-sm font-bold text-[#f6b91c]">
-                  ₦{avgOrderValue.toLocaleString()}
-                </span>
-              </div>
-            </div>
-
-            {/* ─── 4. Search Bar & Dropdown Filters Bar (Shrink-0) ─── */}
-            <div className="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
-              {/* Search input */}
-              <div className="flex-1 relative">
-                <div className="flex items-center gap-2.5 bg-[#110f0c] border border-[#231e15] focus-within:border-[#f6b91c]/50 focus-within:ring-2 focus-within:ring-[#f6b91c]/10 rounded-xl px-3.5 py-2 transition-all duration-200">
-                  <MagnifyingGlass
-                    size={16}
-                    className="text-[#6a6456] shrink-0"
-                    weight="bold"
-                  />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search order ID, customer or product..."
-                    className="w-full bg-transparent text-[#f5f1e6] placeholder:text-[#5a5649] text-xs outline-none border-none"
-                  />
-                  {searchQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setSearchQuery("")}
-                      className="text-[#88837a] hover:text-white cursor-pointer"
-                    >
-                      <X size={13} />
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Dropdowns */}
-              <div className="flex items-center gap-2 shrink-0 flex-wrap">
-                {/* Payment Status Dropdown */}
-                <div data-orders-dropdown className="relative">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsPaymentDropdownOpen((prev) => !prev);
-                      setIsTableDateOpen(false);
-                      setIsStatsDateOpen(false);
-                    }}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#110f0c] border border-[#231e15] hover:border-[#f6b91c]/40 text-[#d4cfc5] text-xs font-medium transition-all duration-200 cursor-pointer"
-                  >
-                    <span>
-                      {paymentFilter === "All" ? "Payment status" : paymentFilter}
-                    </span>
-                    <CaretDown size={13} className="text-[#88837a]" />
-                  </button>
-                  {isPaymentDropdownOpen && (
-                    <div className="absolute left-0 sm:left-auto sm:right-0 top-full mt-1.5 w-44 bg-[#14120e] border border-[#231e15] rounded-xl shadow-2xl py-1 z-50">
-                      {["All", "Paid", "Pending", "Failed", "Refunded"].map((status) => (
-                        <div
-                          key={status}
-                          onClick={() => {
-                            setPaymentFilter(status);
-                            setIsPaymentDropdownOpen(false);
-                          }}
-                          className={`px-3 py-1.5 text-xs cursor-pointer hover:bg-[#1f1b13] hover:text-[#f6b91c] ${
-                            paymentFilter === status
-                              ? "text-[#f6b91c] font-semibold"
-                              : "text-[#b0aaa0]"
+                {isStatsDateOpen && (
+                  <div className="absolute left-0 sm:left-auto sm:right-0 top-full mt-2 w-44 bg-[#14120e] border border-[#231e15] rounded-xl shadow-2xl py-1 z-50 text-left">
+                    {DATE_RANGE_OPTIONS.map((opt) => (
+                      <div
+                        key={opt.value}
+                        onClick={() => {
+                          setStatsDateRange(opt.value);
+                          setIsStatsDateOpen(false);
+                        }}
+                        className={`px-3 py-1.5 text-xs cursor-pointer hover:bg-[#1f1b13] hover:text-[#f6b91c] ${statsDateRange === opt.value
+                          ? "text-[#f6b91c] font-semibold"
+                          : "text-[#b0aaa0]"
                           }`}
-                        >
-                          {status === "All" ? "All Payment Statuses" : status}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* Table Date Dropdown */}
-                <div data-orders-dropdown className="relative">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsTableDateOpen((prev) => !prev);
-                      setIsPaymentDropdownOpen(false);
-                      setIsStatsDateOpen(false);
-                    }}
-                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#110f0c] border border-[#231e15] hover:border-[#f6b91c]/40 text-[#d4cfc5] text-xs font-medium transition-all duration-200 cursor-pointer"
-                  >
-                    <CalendarBlank size={14} className="text-[#88837a]" />
-                    <span>{tableDateLabel}</span>
-                    <CaretDown size={13} className="text-[#88837a]" />
-                  </button>
-                  {isTableDateOpen && (
-                    <div className="absolute right-0 top-full mt-1.5 w-44 bg-[#14120e] border border-[#231e15] rounded-xl shadow-2xl py-1 z-50">
-                      {DATE_RANGE_OPTIONS.map((opt) => (
-                        <div
-                          key={opt.value}
-                          onClick={() => {
-                            setTableDateRange(opt.value);
-                            setIsTableDateOpen(false);
-                          }}
-                          className={`px-3 py-1.5 text-xs cursor-pointer hover:bg-[#1f1b13] hover:text-[#f6b91c] ${
-                            tableDateRange === opt.value
-                              ? "text-[#f6b91c] font-semibold"
-                              : "text-[#b0aaa0]"
-                          }`}
-                        >
-                          {opt.label}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            {/* ─── 5. Table (Left) & Order Details (Right on Desktop) ─── */}
-            {/* On desktop: spans the remaining height with max-height to avoid over-spanning */}
-            <div className="flex-1 xl:min-h-0 grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch xl:overflow-hidden">
-              
-              {/* ─── LEFT: Orders Table Column ─── */}
-              {/* Spans remaining height with max-height bounded to viewport */}
-              <div className="xl:col-span-8 flex flex-col min-h-0 h-full max-h-full xl:max-h-[calc(100vh-270px)] overflow-hidden">
-                {/* Scrollable table container: on mobile max-h-[365px] fits approximately 5 orders; on desktop flex-1 max-h-full */}
-                <div className="flex-1 min-h-0 max-h-[365px] sm:max-h-[390px] xl:max-h-full rounded-2xl bg-[#110f0c] border border-[#231e15] overflow-y-auto overflow-x-auto dash-scrollbar">
-                  <table className="w-full text-left border-collapse min-w-[680px]">
-                    <thead className="sticky top-0 z-10 bg-[#110f0c] border-b border-[#1c1812] text-[11px] font-semibold text-[#6a6456] tracking-wider uppercase">
-                      <tr>
-                        <th className="py-3 px-4 sm:px-5">ORDER</th>
-                        <th className="py-3 px-4">CUSTOMER</th>
-                        <th className="py-3 px-4">DATE</th>
-                        <th className="py-3 px-4">TOTAL</th>
-                        <th className="py-3 px-4">PAYMENT</th>
-                        <th className="py-3 px-4 text-center">ACTION</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#1c1812]/70 text-xs sm:text-sm">
-                      {loading ? (
-                        <tr>
-                          <td colSpan={6} className="py-12 text-center text-[#88837a]">
-                            Loading orders...
-                          </td>
-                        </tr>
-                      ) : filteredOrders.length === 0 ? (
-                        <tr>
-                          <td colSpan={6} className="py-12 text-center text-[#88837a]">
-                            {orders.length === 0
-                              ? "No orders found yet."
-                              : "No orders match your filter criteria."}
-                          </td>
-                        </tr>
-                      ) : (
-                        paginatedOrders.map((order) => {
-                          const isSelected = order.id === selectedOrderId;
-                          return (
-                            <tr
-                              key={order.id}
-                              onClick={() => handleOrderClick(order.id)}
-                              className={`transition-all duration-150 cursor-pointer ${
-                                isSelected
-                                  ? "bg-[#18140c] border-y border-[#f6b91c]/50 shadow-[inset_0_0_15px_rgba(246,185,28,0.06)]"
-                                  : "hover:bg-[#14120e]"
-                              }`}
-                            >
-                              {/* Order Number */}
-                              <td className="py-3.5 px-4 sm:px-5 font-semibold text-white whitespace-nowrap max-w-[130px]">
-                                <span
-                                  title={order.orderNumber}
-                                  className="block truncate max-w-[110px]"
-                                >
-                                  {order.orderNumber}
-                                </span>
-                              </td>
-
-                              {/* Customer Info */}
-                              <td className="py-3.5 px-4">
-                                <div className="flex items-center gap-2.5">
-                                  <div
-                                    className={`w-7 h-7 rounded-full ${order.customer.avatarColor} text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-sm`}
-                                  >
-                                    {order.customer.initials}
-                                  </div>
-                                  <div className="min-w-0">
-                                    <p className="font-semibold text-white truncate text-xs">
-                                      {order.customer.name}
-                                    </p>
-                                    <p className="text-[#88837a] text-[11px] truncate mt-0.5">
-                                      {order.product.itemSummary}
-                                    </p>
-                                  </div>
-                                </div>
-                              </td>
-
-                              {/* Date */}
-                              <td className="py-3.5 px-4 text-[#b0aaa0] text-xs whitespace-nowrap">
-                                {order.date}
-                              </td>
-
-                              {/* Total */}
-                              <td className="py-3.5 px-4 font-bold text-white whitespace-nowrap">
-                                ₦{order.total.toLocaleString()}
-                              </td>
-
-                              {/* Payment Status Badge */}
-                              <td className="py-3.5 px-4 whitespace-nowrap">
-                                {order.paymentStatus === "Paid" ? (
-                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/30 text-xs font-semibold">
-                                    <Check size={12} weight="bold" />
-                                    <span>Paid</span>
-                                  </span>
-                                ) : order.paymentStatus === "Failed" ? (
-                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30 text-xs font-semibold">
-                                    <WarningCircle size={12} weight="bold" />
-                                    <span>Failed</span>
-                                  </span>
-                                ) : (
-                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#ff941c]/15 text-[#ff941c] border border-[#ff941c]/30 text-xs font-semibold">
-                                    <Clock size={12} weight="bold" />
-                                    <span>Pending</span>
-                                  </span>
-                                )}
-                              </td>
-
-                              {/* Action */}
-                              <td className="py-3.5 px-4 text-center">
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleOrderClick(order.id);
-                                  }}
-                                  className="p-1 rounded-lg text-[#88837a] hover:text-[#f6b91c] hover:bg-[#1f1b13] transition-colors cursor-pointer"
-                                >
-                                  <DotsThree size={18} weight="bold" />
-                                </button>
-                              </td>
-                            </tr>
-                          );
-                        })
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-
-                {/* Pagination Footer */}
-                <div className="shrink-0 flex flex-col sm:flex-row items-center justify-between gap-2 pt-2.5">
-                  <p className="text-xs text-[#88837a]">
-                    {filteredOrders.length === 0
-                      ? "Showing 0 of 0 orders"
-                      : `Showing ${(currentPage - 1) * PAGE_SIZE + 1}–${Math.min(
-                          currentPage * PAGE_SIZE,
-                          filteredOrders.length,
-                        )} of ${filteredOrders.length} orders`}
-                  </p>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      disabled={currentPage <= 1}
-                      onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                      className="w-6.5 h-6.5 rounded-full hover:bg-[#1a1712] text-[#88837a] hover:text-white font-medium text-xs flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                    >
-                      <CaretLeft size={13} />
-                    </button>
-                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                      <button
-                        key={page}
-                        type="button"
-                        onClick={() => setCurrentPage(page)}
-                        className={`w-6.5 h-6.5 rounded-full text-xs flex items-center justify-center transition-colors cursor-pointer ${
-                          page === currentPage
-                            ? "bg-[#f6b91c] text-[#111111] font-bold shadow-md"
-                            : "hover:bg-[#1a1712] text-[#88837a] hover:text-white font-medium"
-                        }`}
                       >
-                        {page}
-                      </button>
+                        {opt.label}
+                      </div>
                     ))}
-                    <button
-                      type="button"
-                      disabled={currentPage >= totalPages}
-                      onClick={() =>
-                        setCurrentPage((p) => Math.min(totalPages, p + 1))
-                      }
-                      className="w-6.5 h-6.5 rounded-full hover:bg-[#1a1712] text-[#88837a] hover:text-white font-medium text-xs flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                    >
-                      <CaretRight size={13} />
-                    </button>
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleExportOrders}
+                disabled={filteredOrders.length === 0}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#ffd35c] to-[#f6b91c] hover:from-[#ffe082] hover:to-[#f7c033] text-[#161100] font-bold text-xs shadow-[0_4px_16px_rgba(246,185,28,0.25)] hover:-translate-y-0.5 active:scale-95 transition-all duration-200 cursor-pointer whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0"
+              >
+                <Export size={15} weight="bold" />
+                <span>Export Orders</span>
+              </button>
+            </div>
+          </div>
+
+          {/* ─── 2. Top 4 Stat Cards Row (Shrink-0, compact height) ─── */}
+          <div className="shrink-0 grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
+            {/* 1. Total Orders */}
+            <div className="relative overflow-hidden rounded-2xl bg-[#110f0c] border border-[#231e15] p-3.5 sm:p-4 flex flex-col justify-between min-h-[105px] hover:border-[#f6b91c]/50 transition-all duration-300 group">
+              <div className="relative z-10 flex items-start gap-3">
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#f6b91c]/15 border border-[#f6b91c]/30 flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(246,185,28,0.18)]">
+                  <Package size={20} weight="fill" className="text-[#f6b91c]" />
+                </div>
+                <div>
+                  <span className="text-[11px] sm:text-xs font-medium text-[#88837a] block leading-tight">
+                    Total Orders
+                  </span>
+                  <h3 className="text-xl sm:text-2xl font-bold text-white tracking-tight mt-0.5 leading-none">
+                    {totalOrdersCount}
+                  </h3>
+                  <div className="flex items-center gap-1 text-[11px] font-semibold text-[#22c55e] mt-1">
+                    <ArrowUp size={11} weight="bold" />
+                    <span>All orders</span>
                   </div>
                 </div>
               </div>
+              <div className="absolute right-0 bottom-0 w-[50%] h-[45px] pointer-events-none overflow-hidden">
+                <StatSparkline
+                  color="#f6b91c"
+                  pathD="M 0 45 C 30 40, 50 25, 75 32 C 100 38, 125 15, 160 22"
+                />
+              </div>
+            </div>
 
-              {/* ─── RIGHT: Order Details Panel (Side-by-Side on Desktop only >= xl) ─── */}
-              {/* On desktop: spans remaining height with max-height to avoid over-spanning */}
-              <div className="hidden xl:flex xl:col-span-4 flex-col min-h-0 h-full max-h-full xl:max-h-[calc(100vh-270px)] rounded-2xl bg-[#110f0c] border border-[#231e15] overflow-hidden shadow-xl">
-                <div className="flex-1 min-h-0 max-h-full overflow-y-auto p-4 sm:p-5 space-y-4 dash-scrollbar">
-                  {selectedOrder && (
-                    <OrderDetailsView
-                      order={selectedOrder}
-                      onMarkAsShipped={handleMarkAsShipped}
-                    />
-                  )}
+            {/* 2. Pending */}
+            <div className="relative overflow-hidden rounded-2xl bg-[#110f0c] border border-[#231e15] p-3.5 sm:p-4 flex flex-col justify-between min-h-[105px] hover:border-[#ff941c]/50 transition-all duration-300 group">
+              <div className="relative z-10 flex items-start gap-3">
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#ff941c]/15 border border-[#ff941c]/30 flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(255,148,28,0.18)]">
+                  <Clock size={20} weight="fill" className="text-[#ff941c]" />
                 </div>
+                <div>
+                  <span className="text-[11px] sm:text-xs font-medium text-[#88837a] block leading-tight">
+                    Pending
+                  </span>
+                  <h3 className="text-xl sm:text-2xl font-bold text-white tracking-tight mt-0.5 leading-none">
+                    {pendingPaymentCount}
+                  </h3>
+                  <div className="flex items-center gap-1 text-[11px] font-semibold text-[#ff941c] mt-1">
+                    <span>Awaiting payment</span>
+                  </div>
+                </div>
+              </div>
+              <div className="absolute right-0 bottom-0 w-[50%] h-[45px] pointer-events-none overflow-hidden">
+                <StatSparkline
+                  color="#ff941c"
+                  pathD="M 0 50 C 35 48, 60 30, 95 38 C 120 44, 135 25, 160 30"
+                />
+              </div>
+            </div>
+
+            {/* 3. Failed */}
+            <div className="relative overflow-hidden rounded-2xl bg-[#110f0c] border border-[#231e15] p-3.5 sm:p-4 flex flex-col justify-between min-h-[105px] hover:border-rose-500/50 transition-all duration-300 group">
+              <div className="relative z-10 flex items-start gap-3">
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(244,63,94,0.18)]">
+                  <WarningCircle size={20} weight="fill" className="text-rose-400" />
+                </div>
+                <div>
+                  <span className="text-[11px] sm:text-xs font-medium text-[#88837a] block leading-tight">
+                    Failed
+                  </span>
+                  <h3 className="text-xl sm:text-2xl font-bold text-white tracking-tight mt-0.5 leading-none">
+                    {failedPaymentCount}
+                  </h3>
+                  <div className="flex items-center gap-1 text-[11px] font-semibold text-rose-400 mt-1">
+                    <span>Payment failed</span>
+                  </div>
+                </div>
+              </div>
+              <div className="absolute right-0 bottom-0 w-[50%] h-[45px] pointer-events-none overflow-hidden">
+                <StatSparkline
+                  color="#f43f5e"
+                  pathD="M 0 46 C 30 46, 65 20, 100 28 C 125 35, 140 18, 160 25"
+                />
+              </div>
+            </div>
+
+            {/* 4. Paid */}
+            <div className="relative overflow-hidden rounded-2xl bg-[#110f0c] border border-[#231e15] p-3.5 sm:p-4 flex flex-col justify-between min-h-[105px] hover:border-[#22c55e]/50 transition-all duration-300 group">
+              <div className="relative z-10 flex items-start gap-3">
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-[#22c55e]/15 border border-[#22c55e]/30 flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(34,197,94,0.18)]">
+                  <CheckCircle size={20} weight="fill" className="text-[#22c55e]" />
+                </div>
+                <div>
+                  <span className="text-[11px] sm:text-xs font-medium text-[#88837a] block leading-tight">
+                    Paid
+                  </span>
+                  <h3 className="text-xl sm:text-2xl font-bold text-white tracking-tight mt-0.5 leading-none">
+                    {paidPaymentCount}
+                  </h3>
+                  <div className="flex items-center gap-1 text-[11px] font-semibold text-[#22c55e] mt-1">
+                    <ArrowUp size={11} weight="bold" />
+                    <span>Confirmed</span>
+                  </div>
+                </div>
+              </div>
+              <div className="absolute right-0 bottom-0 w-[50%] h-[45px] pointer-events-none overflow-hidden">
+                <StatSparkline
+                  color="#22c55e"
+                  pathD="M 0 52 C 30 45, 60 35, 90 28 C 120 20, 140 30, 160 18"
+                />
               </div>
             </div>
           </div>
-        </main>
-      </div>
+
+          {/* ─── 3. Revenue & Order Summary Strip (Shrink-0) ─── */}
+          <div className="shrink-0 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#110f0c] border border-[#231e15]">
+              <span className="text-xs text-[#88837a] font-medium">
+                Paid Revenue
+              </span>
+              <span className="text-xs sm:text-sm font-bold text-[#22c55e]">
+                ₦{paidRevenue.toLocaleString()}
+              </span>
+            </div>
+            <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#110f0c] border border-[#231e15]">
+              <span className="text-xs text-[#88837a] font-medium">
+                Pending Value
+              </span>
+              <span className="text-xs sm:text-sm font-bold text-[#ff941c]">
+                ₦{pendingRevenue.toLocaleString()}
+              </span>
+            </div>
+            <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#110f0c] border border-[#231e15]">
+              <span className="text-xs text-[#88837a] font-medium">
+                Avg. Order Value
+              </span>
+              <span className="text-xs sm:text-sm font-bold text-[#f6b91c]">
+                ₦{avgOrderValue.toLocaleString()}
+              </span>
+            </div>
+          </div>
+
+          {/* ─── 4. Search Bar & Dropdown Filters Bar (Shrink-0) ─── */}
+          <div className="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
+            {/* Search input */}
+            <div className="flex-1 relative">
+              <div className="flex items-center gap-2.5 bg-[#110f0c] border border-[#231e15] focus-within:border-[#f6b91c]/50 focus-within:ring-2 focus-within:ring-[#f6b91c]/10 rounded-xl px-3.5 py-2 transition-all duration-200">
+                <MagnifyingGlass
+                  size={16}
+                  className="text-[#6a6456] shrink-0"
+                  weight="bold"
+                />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search order ID, customer or product..."
+                  className="w-full bg-transparent text-[#f5f1e6] placeholder:text-[#5a5649] text-xs outline-none border-none"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="text-[#88837a] hover:text-white cursor-pointer"
+                  >
+                    <X size={13} />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Dropdowns */}
+            <div className="flex items-center gap-2 shrink-0 flex-wrap">
+              {/* Payment Status Dropdown */}
+              <div data-orders-dropdown className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsPaymentDropdownOpen((prev) => !prev);
+                    setIsTableDateOpen(false);
+                    setIsStatsDateOpen(false);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#110f0c] border border-[#231e15] hover:border-[#f6b91c]/40 text-[#d4cfc5] text-xs font-medium transition-all duration-200 cursor-pointer"
+                >
+                  <span>
+                    {paymentFilter === "All" ? "Payment status" : paymentFilter}
+                  </span>
+                  <CaretDown size={13} className="text-[#88837a]" />
+                </button>
+                {isPaymentDropdownOpen && (
+                  <div className="absolute left-0 sm:left-auto sm:right-0 top-full mt-1.5 w-44 bg-[#14120e] border border-[#231e15] rounded-xl shadow-2xl py-1 z-50">
+                    {["All", "Paid", "Pending", "Failed", "Refunded"].map((status) => (
+                      <div
+                        key={status}
+                        onClick={() => {
+                          setPaymentFilter(status);
+                          setIsPaymentDropdownOpen(false);
+                        }}
+                        className={`px-3 py-1.5 text-xs cursor-pointer hover:bg-[#1f1b13] hover:text-[#f6b91c] ${paymentFilter === status
+                          ? "text-[#f6b91c] font-semibold"
+                          : "text-[#b0aaa0]"
+                          }`}
+                      >
+                        {status === "All" ? "All Payment Statuses" : status}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Table Date Dropdown */}
+              <div data-orders-dropdown className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsTableDateOpen((prev) => !prev);
+                    setIsPaymentDropdownOpen(false);
+                    setIsStatsDateOpen(false);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#110f0c] border border-[#231e15] hover:border-[#f6b91c]/40 text-[#d4cfc5] text-xs font-medium transition-all duration-200 cursor-pointer"
+                >
+                  <CalendarBlank size={14} className="text-[#88837a]" />
+                  <span>{tableDateLabel}</span>
+                  <CaretDown size={13} className="text-[#88837a]" />
+                </button>
+                {isTableDateOpen && (
+                  <div className="absolute right-0 top-full mt-1.5 w-44 bg-[#14120e] border border-[#231e15] rounded-xl shadow-2xl py-1 z-50">
+                    {DATE_RANGE_OPTIONS.map((opt) => (
+                      <div
+                        key={opt.value}
+                        onClick={() => {
+                          setTableDateRange(opt.value);
+                          setIsTableDateOpen(false);
+                        }}
+                        className={`px-3 py-1.5 text-xs cursor-pointer hover:bg-[#1f1b13] hover:text-[#f6b91c] ${tableDateRange === opt.value
+                          ? "text-[#f6b91c] font-semibold"
+                          : "text-[#b0aaa0]"
+                          }`}
+                      >
+                        {opt.label}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* ─── 5. Table (Left) & Order Details (Right on Desktop) ─── */}
+          {/* On desktop: spans the remaining height with max-height to avoid over-spanning */}
+          <div className="flex-1 xl:min-h-0 grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch xl:overflow-hidden">
+
+            {/* ─── LEFT: Orders Table Column ─── */}
+            {/* Spans remaining height with max-height bounded to viewport */}
+            <div className="xl:col-span-8 flex flex-col min-h-0 h-full max-h-full xl:max-h-[calc(100vh-270px)] overflow-hidden">
+              {/* Scrollable table container: on mobile max-h-[365px] fits approximately 5 orders; on desktop flex-1 max-h-full */}
+              <div className="flex-1 min-h-0 max-h-[365px] sm:max-h-[390px] xl:max-h-full rounded-2xl bg-[#110f0c] border border-[#231e15] overflow-y-auto overflow-x-auto dash-scrollbar">
+                <table className="w-full text-left border-collapse min-w-[680px]">
+                  <thead className="sticky top-0 z-10 bg-[#110f0c] border-b border-[#1c1812] text-[11px] font-semibold text-[#6a6456] tracking-wider uppercase">
+                    <tr>
+                      <th className="py-3 px-4 sm:px-5">ORDER</th>
+                      <th className="py-3 px-4">CUSTOMER</th>
+                      <th className="py-3 px-4">DATE</th>
+                      <th className="py-3 px-4">TOTAL</th>
+                      <th className="py-3 px-4">PAYMENT</th>
+                      <th className="py-3 px-4 text-center">ACTION</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#1c1812]/70 text-xs sm:text-sm">
+                    {loading ? (
+                      <tr>
+                        <td colSpan={6} className="py-12 text-center text-[#88837a]">
+                          Loading orders...
+                        </td>
+                      </tr>
+                    ) : filteredOrders.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="py-12 text-center text-[#88837a]">
+                          {orders.length === 0
+                            ? "No orders found yet."
+                            : "No orders match your filter criteria."}
+                        </td>
+                      </tr>
+                    ) : (
+                      paginatedOrders.map((order) => {
+                        const isSelected = order.id === selectedOrderId;
+                        return (
+                          <tr
+                            key={order.id}
+                            onClick={() => handleOrderClick(order.id)}
+                            className={`transition-all duration-150 cursor-pointer ${isSelected
+                              ? "bg-[#18140c] border-y border-[#f6b91c]/50 shadow-[inset_0_0_15px_rgba(246,185,28,0.06)]"
+                              : "hover:bg-[#14120e]"
+                              }`}
+                          >
+                            {/* Order Number */}
+                            <td className="py-3.5 px-4 sm:px-5 font-semibold text-white whitespace-nowrap max-w-[130px]">
+                              <span
+                                title={order.orderNumber}
+                                className="block truncate max-w-[110px]"
+                              >
+                                {order.orderNumber}
+                              </span>
+                            </td>
+
+                            {/* Customer Info */}
+                            <td className="py-3.5 px-4">
+                              <div className="flex items-center gap-2.5">
+                                <div
+                                  className={`w-7 h-7 rounded-full ${order.customer.avatarColor} text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-sm`}
+                                >
+                                  {order.customer.initials}
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="font-semibold text-white truncate text-xs">
+                                    {order.customer.name}
+                                  </p>
+                                  <p className="text-[#88837a] text-[11px] truncate mt-0.5">
+                                    {order.product.itemSummary}
+                                  </p>
+                                </div>
+                              </div>
+                            </td>
+
+                            {/* Date */}
+                            <td className="py-3.5 px-4 text-[#b0aaa0] text-xs whitespace-nowrap">
+                              {order.date}
+                            </td>
+
+                            {/* Total */}
+                            <td className="py-3.5 px-4 font-bold text-white whitespace-nowrap">
+                              ₦{order.total.toLocaleString()}
+                            </td>
+
+                            {/* Payment Status Badge */}
+                            <td className="py-3.5 px-4 whitespace-nowrap">
+                              {order.paymentStatus === "Paid" ? (
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/30 text-xs font-semibold">
+                                  <Check size={12} weight="bold" />
+                                  <span>Paid</span>
+                                </span>
+                              ) : order.paymentStatus === "Failed" ? (
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30 text-xs font-semibold">
+                                  <WarningCircle size={12} weight="bold" />
+                                  <span>Failed</span>
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#ff941c]/15 text-[#ff941c] border border-[#ff941c]/30 text-xs font-semibold">
+                                  <Clock size={12} weight="bold" />
+                                  <span>Pending</span>
+                                </span>
+                              )}
+                            </td>
+
+                            {/* Action */}
+                            <td className="py-3.5 px-4 text-center">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleOrderClick(order.id);
+                                }}
+                                className="p-1 rounded-lg text-[#88837a] hover:text-[#f6b91c] hover:bg-[#1f1b13] transition-colors cursor-pointer"
+                              >
+                                <DotsThree size={18} weight="bold" />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Pagination Footer */}
+              <div className="shrink-0 flex flex-col sm:flex-row items-center justify-between gap-2 pt-2.5">
+                <p className="text-xs text-[#88837a]">
+                  {filteredOrders.length === 0
+                    ? "Showing 0 of 0 orders"
+                    : `Showing ${(currentPage - 1) * PAGE_SIZE + 1}–${Math.min(
+                      currentPage * PAGE_SIZE,
+                      filteredOrders.length,
+                    )} of ${filteredOrders.length} orders`}
+                </p>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={currentPage <= 1}
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                    className="w-6.5 h-6.5 rounded-full hover:bg-[#1a1712] text-[#88837a] hover:text-white font-medium text-xs flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <CaretLeft size={13} />
+                  </button>
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                    <button
+                      key={page}
+                      type="button"
+                      onClick={() => setCurrentPage(page)}
+                      className={`w-6.5 h-6.5 rounded-full text-xs flex items-center justify-center transition-colors cursor-pointer ${page === currentPage
+                        ? "bg-[#f6b91c] text-[#111111] font-bold shadow-md"
+                        : "hover:bg-[#1a1712] text-[#88837a] hover:text-white font-medium"
+                        }`}
+                    >
+                      {page}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    disabled={currentPage >= totalPages}
+                    onClick={() =>
+                      setCurrentPage((p) => Math.min(totalPages, p + 1))
+                    }
+                    className="w-6.5 h-6.5 rounded-full hover:bg-[#1a1712] text-[#88837a] hover:text-white font-medium text-xs flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <CaretRight size={13} />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* ─── RIGHT: Order Details Panel (Side-by-Side on Desktop only >= xl) ─── */}
+            {/* On desktop: spans remaining height with max-height to avoid over-spanning */}
+            <div className="hidden xl:flex xl:col-span-4 flex-col min-h-0 h-full max-h-full xl:max-h-[calc(100vh-270px)] rounded-2xl bg-[#110f0c] border border-[#231e15] overflow-hidden shadow-xl">
+              <div className="flex-1 min-h-0 max-h-full overflow-y-auto p-4 sm:p-5 space-y-4 dash-scrollbar">
+                {selectedOrder && (
+                  <OrderDetailsView
+                    order={selectedOrder}
+                    onMarkAsShipped={handleMarkAsShipped}
+                  />
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
 
       {/* ─── Mobile / Tablet Popup Modal (< xl) ─── */}
-      {/* On mobile and screens where it can't sit side by side, it appears as a popup modal when tapped */}
       {isMobileModalOpen && selectedOrder && (
         <div className="fixed inset-0 z-50 xl:hidden flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-sm transition-all duration-200">
           {/* Backdrop click to dismiss */}
@@ -1484,6 +1464,6 @@ export default function DashboardOrders() {
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

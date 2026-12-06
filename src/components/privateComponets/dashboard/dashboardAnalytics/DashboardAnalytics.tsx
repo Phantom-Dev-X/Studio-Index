@@ -1,6 +1,4 @@
 import { useState } from "react";
-import Header from "../dashboardHome/Header";
-import { SideNavbar } from "../dashboardHome/SideNavbar";
 import ComingSoon, { SoonPill } from "../shared/ComingSoon";
 import {
   WalletIcon,
@@ -277,11 +275,10 @@ function SegmentedControl<T extends string>({
         <button
           key={opt}
           onClick={() => onChange(opt)}
-          className={`rounded-full px-3 sm:px-4 py-1.5 text-[clamp(0.72rem,0.4vw+0.55rem,0.85rem)] font-semibold transition-all active:scale-95 cursor-pointer ${
-            value === opt
-              ? "bg-gradient-to-r from-[#ffd35c] to-[#f6b91c] text-[#1a1203] shadow-[0_0_14px_rgba(246,185,28,0.45)]"
-              : "text-[#88837a] hover:text-[#c9c3b4]"
-          }`}
+          className={`rounded-full px-3 sm:px-4 py-1.5 text-[clamp(0.72rem,0.4vw+0.55rem,0.85rem)] font-semibold transition-all active:scale-95 cursor-pointer ${value === opt
+            ? "bg-gradient-to-r from-[#ffd35c] to-[#f6b91c] text-[#1a1203] shadow-[0_0_14px_rgba(246,185,28,0.45)]"
+            : "text-[#88837a] hover:text-[#c9c3b4]"
+            }`}
         >
           {opt}
         </button>
@@ -768,57 +765,45 @@ function PageHeader() {
 
 export default function AnalyticsPage() {
   return (
-    <div className="min-h-screen xl:h-screen w-full bg-[#060504] text-[#f5f1e6] flex font-sans antialiased selection:bg-[#f6b91c]/30 selection:text-[#f6b91c] xl:overflow-hidden">
-      {/* ─── Sidebar ─── */}
-      <SideNavbar />
+    <main className="flex-1 overflow-y-auto bg-[#080706] p-3.5 sm:p-5 lg:p-7 xl:p-8 text-[#c9c3b4] dash-scrollbar">
+      <div className="w-full max-w-[1600px] 2xl:max-w-[1680px] mx-auto space-y-6">
+        <PageHeader />
 
-      {/* ─── Main Content Column ─── */}
-      <div className="flex-1 flex flex-col min-w-0 min-h-screen xl:h-screen xl:overflow-hidden">
-        {/* Top Navbar Header */}
-        <Header />
+        {/* Wrapped in ComingSoon component */}
+        <ComingSoon
+          title="Analytics & Insights"
+          description="Deeper revenue breakdowns, predictive analytics, and automated conversion insights are on the way. Be the first to know when it launches."
+        >
+          <div className="space-y-6">
+            {/* Stat cards: 2x2 on mobile, 4-across on desktop */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 lg:gap-5">
+              {STATS.map((s) => (
+                <StatCard key={s.id} stat={s} />
+              ))}
+            </div>
 
-        {/* ─── Main Content Body ─── */}
-        <main className="flex-1 overflow-y-auto bg-[#080706] p-3.5 sm:p-5 lg:p-7 xl:p-8 text-[#c9c3b4] dash-scrollbar">
-          <div className="w-full max-w-[1600px] 2xl:max-w-[1680px] mx-auto space-y-6">
-            <PageHeader />
+            {/* Desktop: chart + AI insights side by side */}
+            <div className="hidden gap-5 lg:grid lg:grid-cols-[2fr_1fr]">
+              <SalesPerformanceCard />
+              <AiInsightsCard variant="desktop" />
+            </div>
+            <div className="hidden gap-5 lg:grid lg:grid-cols-3">
+              <TopProductsCard />
+              <CustomerInsightsCard />
+              <SalesChannelsCard />
+            </div>
 
-            {/* Wrapped in ComingSoon component */}
-            <ComingSoon
-              title="Analytics & Insights"
-              description="Deeper revenue breakdowns, predictive analytics, and automated conversion insights are on the way. Be the first to know when it launches."
-            >
-              <div className="space-y-6">
-                {/* Stat cards: 2x2 on mobile, 4-across on desktop */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 lg:gap-5">
-                  {STATS.map((s) => (
-                    <StatCard key={s.id} stat={s} />
-                  ))}
-                </div>
-
-                {/* Desktop: chart + AI insights side by side */}
-                <div className="hidden gap-5 lg:grid lg:grid-cols-[2fr_1fr]">
-                  <SalesPerformanceCard />
-                  <AiInsightsCard variant="desktop" />
-                </div>
-                <div className="hidden gap-5 lg:grid lg:grid-cols-3">
-                  <TopProductsCard />
-                  <CustomerInsightsCard />
-                  <SalesChannelsCard />
-                </div>
-
-                {/* Mobile: single column, AI insights as a compact banner */}
-                <div className="space-y-4 lg:hidden">
-                  <SalesPerformanceCard />
-                  <TopProductsCard />
-                  <CustomerInsightsCard />
-                  <AiInsightsCard variant="mobile" />
-                  <SalesChannelsCard />
-                </div>
-              </div>
-            </ComingSoon>
+            {/* Mobile: single column, AI insights as a compact banner */}
+            <div className="space-y-4 lg:hidden">
+              <SalesPerformanceCard />
+              <TopProductsCard />
+              <CustomerInsightsCard />
+              <AiInsightsCard variant="mobile" />
+              <SalesChannelsCard />
+            </div>
           </div>
-        </main>
+        </ComingSoon>
       </div>
-    </div>
+    </main>
   );
 }

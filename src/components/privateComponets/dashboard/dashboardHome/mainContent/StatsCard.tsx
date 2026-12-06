@@ -7,8 +7,10 @@ import {
 import type { Icon } from "@phosphor-icons/react";
 import { StatCard } from "../../shared/StatCard";
 import type { StatCardData } from "../../shared/StatCard";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import supabase from "../../../../../lib/supabase";
+import { getCachedStats, setCachedStats } from "../../../../../utils/dashboardStatsCache";
+import { useCountUp, formatNumber } from "../../../../../hooks/useCountUp";
 
 interface DashboardStats {
   totalSales: number;
@@ -61,14 +63,45 @@ const initialStats: StatCardData[] = [
 ];
 
 export default function StatsCard({ selectedRange = "this_week" }: StatsCardProps) {
-  const [statsData, setStatsData] = useState<DashboardStats>({
-    totalSales: 0,
-    totalOrders: 0,
-    totalNewCustomers: 0,
-    averageOrdersPerDay: 0,
+  // Check cache synchronously on mount - use state so it's reactive to selectedRange
+  const [hasCache, setHasCache] = useState(() => !!getCachedStats(selectedRange));
+  const cached = hasCache ? getCachedStats(selectedRange) : null;
+
+  const [statsData, setStatsData] = useState<DashboardStats>(() => {
+    if (cached) {
+      return cached.data;
+    }
+    return {
+      totalSales: 0,
+      totalOrders: 0,
+      totalNewCustomers: 0,
+      averageOrdersPerDay: 0,
+    };
   });
 
+  // Update hasCache when selectedRange changes
   useEffect(() => {
+    setHasCache(!!getCachedStats(selectedRange));
+  }, [selectedRange]);
+
+  // Track if we've already animated (only animate on first visit with no cache)
+  const hasAnimated = useRef(false);
+  const [isAnimating, setIsAnimating] = useState(false);
+
+  // Animate each stat independently - only animate if first visit (no cache)
+  const shouldAnimate = isAnimating && !hasCache;
+  const animatedSales = useCountUp(statsData.totalSales, 1200, shouldAnimate);
+  const animatedOrders = useCountUp(statsData.totalOrders, 1000, shouldAnimate);
+  const animatedCustomers = useCountUp(statsData.totalNewCustomers, 800, shouldAnimate);
+  const animatedAverage = useCountUp(statsData.averageOrdersPerDay, 1000, shouldAnimate);
+
+  // Use ref to avoid stale closure for hasCache in fetch effect
+  const hasCacheRef = useRef(hasCache);
+  hasCacheRef.current = hasCache;
+
+  useEffect(() => {
+    let timerId: ReturnType<typeof setTimeout> | null = null;
+
     async function fetchStats() {
       try {
         const period = selectedRange;
@@ -100,36 +133,52 @@ export default function StatsCard({ selectedRange = "this_week" }: StatsCardProp
 
         const salesSummary = salesResult.data?.[0];
 
-        setStatsData({
+        const freshStats: DashboardStats = {
           totalSales: Number(salesSummary?.total_sales ?? 0),
           totalOrders: Number(ordersResult.data ?? 0),
           totalNewCustomers: Number(customersResult.data ?? 0),
           averageOrdersPerDay: Number(averageResult.data ?? 0),
-        });
+        };
+
+        // Update cache for next visit
+        setCachedStats(freshStats, period);
+
+        // Update state - but DON'T re-animate if we already have cache
+        setStatsData(freshStats);
+
+        // Start animation ONLY on first visit (no cache) - AFTER fetch completes
+        if (!hasCacheRef.current && !hasAnimated.current) {
+          hasAnimated.current = true;
+          timerId = setTimeout(() => setIsAnimating(true), 100);
+        }
       } catch (err) {
         console.error("Failed to load dashboard stats:", err);
       }
     }
 
     fetchStats();
+
+    return () => {
+      if (timerId !== null) clearTimeout(timerId);
+    };
   }, [selectedRange]);
 
   const cards: StatCardData[] = [
     {
       ...initialStats[0],
-      value: `₦${statsData.totalSales.toLocaleString()}`,
+      value: `₦${formatNumber(animatedSales)}`,
     },
     {
       ...initialStats[1],
-      value: statsData.totalOrders.toLocaleString(),
+      value: formatNumber(animatedOrders),
     },
     {
       ...initialStats[2],
-      value: statsData.totalNewCustomers.toLocaleString(),
+      value: formatNumber(animatedCustomers),
     },
     {
       ...initialStats[3],
-      value: statsData.averageOrdersPerDay.toLocaleString('en-US', {
+      value: formatNumber(animatedAverage, {
         minimumFractionDigits: 0,
         maximumFractionDigits: 2,
       }),
