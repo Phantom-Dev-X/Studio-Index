@@ -6,7 +6,7 @@ import {
   CrownIcon,
   XIcon,
   HouseIcon,
-  StorefrontIcon,
+
   PackageIcon,
   ShoppingBagIcon,
   UsersIcon,

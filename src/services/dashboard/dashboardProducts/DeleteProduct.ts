@@ -1,8 +1,10 @@
 import supabase from "../../../lib/supabase";
 
 export async function DeleteProduct(id: string | number) {
+  if (!supabase) throw new Error("Supabase not initialized");
+  const sb = supabase!;
   const { data: sessionData, error: sessionError } =
-    await supabase.auth.getSession();
+    await sb.auth.getSession();
 
   if (sessionError || !sessionData.session) {
     throw new Error(sessionError?.message || "Not authenticated");
@@ -10,7 +12,7 @@ export async function DeleteProduct(id: string | number) {
 
   const userId = sessionData.session.user.id;
 
-  const { error } = await supabase
+  const { error } = await sb
     .from("products")
     .delete()
     .eq("id", id)

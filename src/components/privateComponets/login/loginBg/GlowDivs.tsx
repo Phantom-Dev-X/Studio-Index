@@ -1,11 +1,15 @@
-import React from "react";
-
 export default function GlowDivs({
-  bg,
+  bg = "",
   top = null,
   left = null,
   right = null,
   bottom = null,
+}: {
+  bg?: string;
+  top?: string | null;
+  left?: string | null;
+  right?: string | null;
+  bottom?: string | null;
 }) {
   return (
     <>

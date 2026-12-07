@@ -56,8 +56,10 @@ export interface CustomersFetchResult {
 }
 
 export async function GetCustomers(): Promise<CustomersFetchResult> {
+  if (!supabase) throw new Error("Supabase not initialized");
+  const sb = supabase!;
   const { data: sessionData, error: sessionError } =
-    await supabase.auth.getSession();
+    await sb.auth.getSession();
 
   if (sessionError || !sessionData.session) {
     throw new Error(sessionError?.message || "Not authenticated");
@@ -66,7 +68,7 @@ export async function GetCustomers(): Promise<CustomersFetchResult> {
   const userId = sessionData.session.user.id;
 
   const [customersRes, ordersRes] = await Promise.all([
-    supabase
+    sb
       .from("seller_customers")
       .select(
         `
@@ -87,7 +89,7 @@ export async function GetCustomers(): Promise<CustomersFetchResult> {
       )
       .eq("seller_id", userId)
       .order("first_paid_at", { ascending: false }),
-    supabase
+    sb
       .from("orders")
       .select(
         `
@@ -144,7 +146,9 @@ export async function GetNewCustomersCount(
     | "last_3_months"
     | "all_time" = "this_month",
 ): Promise<number> {
-  const { data, error } = await supabase.rpc("get_total_new_customers", {
+  if (!supabase) return 0;
+  const sb = supabase!;
+  const { data, error } = await sb.rpc("get_total_new_customers", {
     p_period: period,
   });
 

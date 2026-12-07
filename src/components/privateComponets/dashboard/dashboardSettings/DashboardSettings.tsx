@@ -129,11 +129,11 @@ export default function DashboardSettings() {
     setInstagram(p?.instagram || "");
     setTwitter(p?.twitter || "");
     setWhatsappBiz(p?.whatsapp_number || "");
-    setMinOrderAmount(
-      p?.min_order_amount !== undefined && p?.min_order_amount !== null
-        ? String(p.min_order_amount)
-        : "0",
-    );
+    if (p?.min_order_amount !== undefined && p?.min_order_amount !== null) {
+      setMinOrderAmount(String(p.min_order_amount));
+    } else {
+      setMinOrderAmount("0");
+    }
   };
 
   useEffect(() => {
@@ -168,7 +168,7 @@ export default function DashboardSettings() {
   const [paystackActive, setPaystackActive] = useState(true);
   const [flutterwaveActive, setFlutterwaveActive] = useState(true);
   const [virtualAccountsActive, setVirtualAccountsActive] = useState(true);
-  const [passFeesToCustomer, setPassFeesToCustomer] = useState(false);
+
   const [minOrderAmount, setMinOrderAmount] = useState("5,000");
 
   /* ────────── 5. TEAM & ACCESS STATE ────────── */

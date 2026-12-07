@@ -31,8 +31,10 @@ export async function GetSellerProfile(): Promise<{
   profile: SellerProfileData | null;
   authEmail: string | null;
 }> {
+  if (!supabase) return { profile: null, authEmail: null };
+  const sb = supabase!;
   const { data: sessionData, error: sessionError } =
-    await supabase.auth.getSession();
+    await sb.auth.getSession();
 
   if (sessionError || !sessionData.session) {
     return { profile: null, authEmail: null };
@@ -40,7 +42,7 @@ export async function GetSellerProfile(): Promise<{
 
   const user = sessionData.session.user;
 
-  const { data, error } = await supabase
+  const { data, error } = await sb
     .from("sellers")
     .select("*")
     .eq("id", user.id)
@@ -62,8 +64,10 @@ export async function GetSellerHeaderInfo(): Promise<{
   username: string;
   avatarUrl: string | null;
 } | null> {
+  if (!supabase) return null;
+  const sb = supabase!;
   const { data: sessionData, error: sessionError } =
-    await supabase.auth.getSession();
+    await sb.auth.getSession();
 
   if (sessionError || !sessionData.session) {
     return null;
@@ -71,7 +75,7 @@ export async function GetSellerHeaderInfo(): Promise<{
 
   const user = sessionData.session.user;
 
-  const { data, error } = await supabase
+  const { data, error } = await sb
     .from("sellers")
     .select("store_name, username, avatar_url, full_name")
     .eq("id", user.id)
@@ -101,8 +105,10 @@ export async function GetSellerHeaderInfo(): Promise<{
 export async function UpdateSellerProfile(
   updates: Partial<Omit<SellerProfileData, "id">>,
 ): Promise<SellerProfileData> {
+  if (!supabase) throw new Error("Supabase not initialized");
+  const sb = supabase!;
   const { data: sessionData, error: sessionError } =
-    await supabase.auth.getSession();
+    await sb.auth.getSession();
 
   if (sessionError || !sessionData.session) {
     throw new Error(sessionError?.message || "Not authenticated");
@@ -110,7 +116,7 @@ export async function UpdateSellerProfile(
 
   const userId = sessionData.session.user.id;
 
-  const { data, error } = await supabase
+  const { data, error } = await sb
     .from("sellers")
     .update(updates)
     .eq("id", userId)

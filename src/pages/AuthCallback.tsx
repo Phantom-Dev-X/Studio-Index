@@ -4,11 +4,13 @@ import supabase from "../lib/supabase";
 import Spinner from "../components/privateComponets/login/Spinner";
 
 export default function AuthCallback() {
-    (window as any).supabase = supabase;
     const navigate = useNavigate();
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
     useEffect(() => {
+        if (supabase) {
+            (window as any).supabase = supabase;
+        }
         let isMounted = true;
         let timerId: number | undefined;
         let subscription: { unsubscribe: () => void } | null = null;
@@ -30,7 +32,7 @@ export default function AuthCallback() {
                     "";
 
                 // If user has store info, upsert seller profile
-                if (username) {
+                if (username && supabase) {
                     const { error: upsertError } = await supabase
                         .from("sellers")
                         .upsert(
@@ -131,8 +133,7 @@ export default function AuthCallback() {
                         Verifying your confirmation...
                     </h2>
                     <p className="text-[#9a9a9a] text-sm max-w-sm">
-                        Confirming your session and taking you to your
-                        dashboard.
+                        Confirming your session and taking you to your dashboard.
                     </p>
                 </div>
             )}

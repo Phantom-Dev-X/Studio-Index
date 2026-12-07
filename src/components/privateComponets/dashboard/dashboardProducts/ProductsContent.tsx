@@ -180,18 +180,16 @@ function FilterDropdown<T extends string>({
         type="button"
         onClick={onToggle}
         aria-expanded={isOpen}
-        className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#110f0c] border text-[#d4cfc5] text-xs sm:text-sm font-medium transition-all duration-200 cursor-pointer whitespace-nowrap ${
-          isOpen
-            ? "border-[#f6b91c]/50 text-white"
-            : "border-[#231e15] hover:border-[#f6b91c]/40"
-        }`}
+        className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#110f0c] border text-[#d4cfc5] text-xs sm:text-sm font-medium transition-all duration-200 cursor-pointer whitespace-nowrap ${isOpen
+          ? "border-[#f6b91c]/50 text-white"
+          : "border-[#231e15] hover:border-[#f6b91c]/40"
+          }`}
       >
         <span>{label}</span>
         <CaretDownIcon
           size={14}
-          className={`text-[#88837a] transition-transform duration-200 ${
-            isOpen ? "rotate-180 text-[#f6b91c]" : ""
-          }`}
+          className={`text-[#88837a] transition-transform duration-200 ${isOpen ? "rotate-180 text-[#f6b91c]" : ""
+            }`}
         />
       </button>
 
@@ -207,11 +205,10 @@ function FilterDropdown<T extends string>({
                   onSelect(option.value);
                   onClose();
                 }}
-                className={`w-full text-left px-3.5 py-2 text-xs sm:text-sm transition-colors cursor-pointer ${
-                  isSelected
-                    ? "bg-[#f6b91c]/15 text-[#f6b91c] font-semibold"
-                    : "text-[#d4cfc5] hover:bg-[#231e15] hover:text-white"
-                }`}
+                className={`w-full text-left px-3.5 py-2 text-xs sm:text-sm transition-colors cursor-pointer ${isSelected
+                  ? "bg-[#f6b91c]/15 text-[#f6b91c] font-semibold"
+                  : "text-[#d4cfc5] hover:bg-[#231e15] hover:text-white"
+                  }`}
               >
                 {option.label}
               </button>
@@ -276,12 +273,15 @@ export default function ProductsContent() {
 
       // 2. Fetch stats (matching dashboard home logic)
       try {
+        if (!supabase) return;
+        const sb = supabase!;
+
         const period = "all_time";
 
         const [salesResult, ordersResult, customersResult] = await Promise.all([
-          supabase.rpc("get_sales_summary", { p_period: period }),
-          supabase.rpc("get_total_orders", { p_period: period }),
-          supabase.rpc("get_total_new_customers", { p_period: period }),
+          sb.rpc("get_sales_summary", { p_period: period }),
+          sb.rpc("get_total_orders", { p_period: period }),
+          sb.rpc("get_total_new_customers", { p_period: period }),
         ]);
 
         const failedResult = [salesResult, ordersResult, customersResult].find(
@@ -715,11 +715,10 @@ export default function ProductsContent() {
                       <td className="py-3 px-4">
                         {product.status ? (
                           <span
-                            className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide ${
-                              isPublished
-                                ? "bg-[#20D985]/15 text-[#20D985]"
-                                : "bg-[#f6b91c]/15 text-[#f6b91c]"
-                            }`}
+                            className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wide ${isPublished
+                              ? "bg-[#20D985]/15 text-[#20D985]"
+                              : "bg-[#f6b91c]/15 text-[#f6b91c]"
+                              }`}
                           >
                             {product.status}
                           </span>
@@ -779,9 +778,8 @@ export default function ProductsContent() {
 
                             {isRowMenuOpen && (
                               <div
-                                className={`absolute right-0 w-44 rounded-xl bg-[#16130e] border border-[#2a2419] shadow-[0_12px_32px_rgba(0,0,0,0.65)] py-1.5 z-30 ${
-                                  openUpwards ? "bottom-10" : "mt-1.5"
-                                }`}
+                                className={`absolute right-0 w-44 rounded-xl bg-[#16130e] border border-[#2a2419] shadow-[0_12px_32px_rgba(0,0,0,0.65)] py-1.5 z-30 ${openUpwards ? "bottom-10" : "mt-1.5"
+                                  }`}
                               >
                                 <button
                                   type="button"

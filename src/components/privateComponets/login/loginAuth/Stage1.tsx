@@ -2,6 +2,15 @@ import { useState } from "react";
 import axios from "axios";
 import Spinner from "../Spinner";
 
+interface Stage1Props {
+        setPageState: (page: number) => void;
+        setHasEmailError: (bool: boolean) => void;
+        hasEmailError: boolean;
+        setIsRegistered: (bool: boolean) => void;
+        inputValue: string;
+        setInputValue: (value: string) => void;
+}
+
 export default function Stage1({
         setPageState,
         setHasEmailError,
@@ -9,34 +18,15 @@ export default function Stage1({
         setIsRegistered,
         inputValue,
         setInputValue,
-}) {
+}: Stage1Props) {
         const [emailErrorMessage, setEmailErrorMessage] = useState<string>("");
         const [isLoading, setIsLoading] = useState<boolean>(false);
-        function emptyEmailCheck(trimmedEmail) {
-                if (!trimmedEmail) {
-                        setEmailErrorMessage(
-                                "Please enter your email address.",
-                        );
-                        setHasEmailError(true);
-                        return;
-                }
-        }
-        function emailAccuracyCheck(trimmedEmail) {
-                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-                if (!emailRegex.test(trimmedEmail)) {
-                        setEmailErrorMessage(
-                                "Please enter a valid email address.",
-                        );
-                        setHasEmailError(true);
-                        return;
-                }
-        }
-        function cleanUp(trimmedEmail) {
+        function cleanUp(trimmedEmail: string) {
                 setHasEmailError(false);
                 setEmailErrorMessage("");
                 localStorage.setItem("email", trimmedEmail);
         }
-        async function checkEmailExistence(trimmedEmail) {
+        async function checkEmailExistence(trimmedEmail: string) {
                 const res = await axios.post(
                         "/api/auth/check-email",
                         { email: trimmedEmail },
@@ -50,7 +40,7 @@ export default function Stage1({
                 return data;
         }
         const handleContinue = async () => {
-                const trimmedEmail = inputValue.trim().toLowerCase();
+                const trimmedEmail: string = inputValue.trim().toLowerCase();
                 if (!trimmedEmail) {
                         setEmailErrorMessage("Please enter your email address.");
                         setHasEmailError(true);
@@ -73,7 +63,7 @@ export default function Stage1({
                         // The auth service could not be reached. Do NOT guess
                         // (that used to silently send real users to sign-up).
                         // Surface a clear, retryable error and stay on the page.
-                        const status = err?.response?.status;
+                        const status = (err as { response?: { status?: number } })?.response?.status;
                         if (status === 503) {
                                 setEmailErrorMessage(
                                         "We couldn't reach the auth service. Make sure the API server is running and try again.",
@@ -132,11 +122,10 @@ export default function Stage1({
                                         {/* Red error underline indicator */}
                                         <div
                                                 aria-hidden="true"
-                                                className={`absolute bottom-0 left-0 w-full h-[2px] bg-[#ff6b6b] origin-left transition-transform duration-300 ease-out pointer-events-none ${
-                                                        hasEmailError
-                                                                ? "scale-x-100"
-                                                                : "scale-x-0"
-                                                }`}
+                                                className={`absolute bottom-0 left-0 w-full h-[2px] bg-[#ff6b6b] origin-left transition-transform duration-300 ease-out pointer-events-none ${hasEmailError
+                                                        ? "scale-x-100"
+                                                        : "scale-x-0"
+                                                        }`}
                                         />
                                 </div>
 
@@ -150,11 +139,10 @@ export default function Stage1({
                                 type="button"
                                 disabled={isLoading}
                                 onClick={handleContinue}
-                                className={`w-full mt-7 flex items-center justify-center gap-2 bg-[#f5b82e] text-black font-semibold text-[15px] py-3.5 px-5 rounded-full shadow-[0_10px_30px_-10px_rgba(245,184,46,0.6)] transition-all ${
-                                        isLoading
-                                                ? "opacity-80 cursor-not-allowed"
-                                                : "cursor-pointer hover:-translate-y-0.5 hover:shadow-[0_14px_36px_-10px_rgba(245,184,46,0.75)] active:scale-[0.98]"
-                                }`}
+                                className={`w-full mt-7 flex items-center justify-center gap-2 bg-[#f5b82e] text-black font-semibold text-[15px] py-3.5 px-5 rounded-full shadow-[0_10px_30px_-10px_rgba(245,184,46,0.6)] transition-all ${isLoading
+                                        ? "opacity-80 cursor-not-allowed"
+                                        : "cursor-pointer hover:-translate-y-0.5 hover:shadow-[0_14px_36px_-10px_rgba(245,184,46,0.75)] active:scale-[0.98]"
+                                        }`}
                         >
                                 {isLoading ? (
                                         <>

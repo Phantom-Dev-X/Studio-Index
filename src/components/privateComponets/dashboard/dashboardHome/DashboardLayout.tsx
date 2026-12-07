@@ -6,16 +6,7 @@ import supabase from "../../../../lib/supabase";
 
 export default function DashboardLayout() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [session, setSession] = useState<{
-    session: {
-      user: {
-        user_metadata: {
-          store_name?: string;
-          username?: string;
-        };
-      };
-    };
-  } | null>(null);
+  const [session, setSession] = useState<any | null>(null);
 
   useEffect(() => {
     let isMounted = true;

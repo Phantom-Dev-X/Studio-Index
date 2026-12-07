@@ -9,8 +9,10 @@ export interface CreateProductInput {
 }
 
 export async function CreateProduct(input: CreateProductInput) {
+  if (!supabase) throw new Error("Supabase not initialized");
+  const sb = supabase!;
   const { data: sessionData, error: sessionError } =
-    await supabase.auth.getSession();
+    await sb.auth.getSession();
 
   if (sessionError || !sessionData.session) {
     throw new Error(sessionError?.message || "Not authenticated");
@@ -18,7 +20,7 @@ export async function CreateProduct(input: CreateProductInput) {
 
   const userId = sessionData.session.user.id;
 
-  const { data, error } = await supabase
+  const { data, error } = await sb
     .from("products")
     .insert({
       seller_id: userId,

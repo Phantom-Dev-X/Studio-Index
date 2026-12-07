@@ -4,7 +4,6 @@ import {
   Clock,
   CheckCircle,
   ArrowUp,
-  ArrowsClockwise,
   CaretDown,
   CaretLeft,
   CaretRight,
@@ -22,12 +21,6 @@ import {
 } from "@phosphor-icons/react";
 import { GetOrders } from "../../../../services/dashboard/dashboardOrders/GetOrders";
 import type { SupabaseOrderRow } from "../../../../services/dashboard/dashboardOrders/GetOrders";
-
-import earbud from "../../../../assets/products/Glossy Earbuds with Golden Orbit.png";
-import nikeshoe from "../../../../assets/products/nikeshoes.png";
-import ps5 from "../../../../assets/products/ps5.png";
-import smartwatch from "../../../../assets/products/smartwatch.png";
-import bag from "../../../../assets/products/bagpack.png";
 
 /* ─── Interfaces ─── */
 type OrderStatus = "Pending" | "Processing" | "Shipped" | "Delivered" | "Cancelled";
@@ -69,246 +62,6 @@ interface OrderItem {
   timeline: TimelineStep[];
 }
 
-/* ─── Initial Data Matching Screenshot ─── */
-const INITIAL_ORDERS: OrderItem[] = [
-  {
-    id: "1",
-    orderNumber: "#SI-2084",
-    customer: {
-      name: "Amara Okafor",
-      initials: "AO",
-      avatarColor: "bg-[#8b5cf6]",
-      email: "amara.okafor@email.com",
-      phone: "+234 803 456 7890",
-    },
-    product: {
-      name: "Wireless Earbuds Pro",
-      quantity: 2,
-      unitPrice: 45000,
-      image: earbud,
-      itemSummary: "Wireless Earbuds Pro · 2 items",
-    },
-    date: "14 Nov, 2026",
-    total: 90000,
-    deliveryFee: 3500,
-    paymentStatus: "Paid",
-    paymentMethod: "Paid · Card",
-    orderStatus: "Processing",
-    deliveryAddress: "12 Admiralty Way, Lekki Phase 1, Lagos",
-    timeline: [
-      {
-        title: "Order placed",
-        time: "14 Nov, 2026 • 09:24 AM",
-        completed: true,
-      },
-      {
-        title: "Payment confirmed",
-        time: "14 Nov, 2026 • 09:25 AM",
-        completed: true,
-      },
-      {
-        title: "Processing",
-        time: "14 Nov, 2026 • 10:00 AM",
-        completed: true,
-        current: true,
-      },
-      {
-        title: "Shipped",
-        completed: false,
-      },
-    ],
-  },
-  {
-    id: "2",
-    orderNumber: "#SI-2083",
-    customer: {
-      name: "Daniel Mensah",
-      initials: "DM",
-      avatarColor: "bg-[#2563eb]",
-      email: "daniel.mensah@email.com",
-      phone: "+234 812 345 6789",
-    },
-    product: {
-      name: "Air Max Sneakers",
-      quantity: 1,
-      unitPrice: 80000,
-      image: nikeshoe,
-      itemSummary: "Air Max Sneakers · 1 item",
-    },
-    date: "14 Nov, 2026",
-    total: 80000,
-    deliveryFee: 4000,
-    paymentStatus: "Paid",
-    paymentMethod: "Paid · Transfer",
-    orderStatus: "Pending",
-    deliveryAddress: "45 Victoria Island Boulevard, Lagos",
-    timeline: [
-      {
-        title: "Order placed",
-        time: "14 Nov, 2026 • 08:15 AM",
-        completed: true,
-      },
-      {
-        title: "Payment confirmed",
-        time: "14 Nov, 2026 • 08:20 AM",
-        completed: true,
-      },
-      {
-        title: "Pending",
-        time: "Awaiting fulfillment",
-        completed: true,
-        current: true,
-      },
-      {
-        title: "Shipped",
-        completed: false,
-      },
-    ],
-  },
-  {
-    id: "3",
-    orderNumber: "#SI-2082",
-    customer: {
-      name: "Zainab Bello",
-      initials: "ZB",
-      avatarColor: "bg-[#10b981]",
-      email: "zainab.bello@email.com",
-      phone: "+234 809 112 2334",
-    },
-    product: {
-      name: "Smart Watch Series 9",
-      quantity: 1,
-      unitPrice: 75000,
-      image: smartwatch,
-      itemSummary: "Smart Watch Series 9 · 1 item",
-    },
-    date: "13 Nov, 2026",
-    total: 75000,
-    deliveryFee: 3000,
-    paymentStatus: "Pending",
-    paymentMethod: "Pending · COD",
-    orderStatus: "Pending",
-    deliveryAddress: "Block 8, Abuja Central Business District",
-    timeline: [
-      {
-        title: "Order placed",
-        time: "13 Nov, 2026 • 04:50 PM",
-        completed: true,
-      },
-      {
-        title: "Payment pending",
-        time: "Cash on delivery",
-        completed: true,
-        current: true,
-      },
-      {
-        title: "Processing",
-        completed: false,
-      },
-      {
-        title: "Shipped",
-        completed: false,
-      },
-    ],
-  },
-  {
-    id: "4",
-    orderNumber: "#SI-2081",
-    customer: {
-      name: "Chidi Eze",
-      initials: "CE",
-      avatarColor: "bg-[#9333ea]",
-      email: "chidi.eze@email.com",
-      phone: "+234 705 998 8776",
-    },
-    product: {
-      name: "Travel Backpack",
-      quantity: 1,
-      unitPrice: 35000,
-      image: bag,
-      itemSummary: "Travel Backpack · 1 item",
-    },
-    date: "13 Nov, 2026",
-    total: 35000,
-    deliveryFee: 2500,
-    paymentStatus: "Paid",
-    paymentMethod: "Paid · Card",
-    orderStatus: "Shipped",
-    deliveryAddress: "18 Trans-Amadi Road, Port Harcourt",
-    timeline: [
-      {
-        title: "Order placed",
-        time: "13 Nov, 2026 • 11:10 AM",
-        completed: true,
-      },
-      {
-        title: "Payment confirmed",
-        time: "13 Nov, 2026 • 11:12 AM",
-        completed: true,
-      },
-      {
-        title: "Processing",
-        time: "13 Nov, 2026 • 01:00 PM",
-        completed: true,
-      },
-      {
-        title: "Shipped",
-        time: "In transit with GIG Logistics",
-        completed: true,
-        current: true,
-      },
-    ],
-  },
-  {
-    id: "5",
-    orderNumber: "#SI-2080",
-    customer: {
-      name: "Mariam Yusuf",
-      initials: "MY",
-      avatarColor: "bg-[#0d9488]",
-      email: "mariam.yusuf@email.com",
-      phone: "+234 818 765 4321",
-    },
-    product: {
-      name: "PS5 DualSense Controller",
-      quantity: 1,
-      unitPrice: 60000,
-      image: ps5,
-      itemSummary: "PS5 DualSense Controller · 1 item",
-    },
-    date: "12 Nov, 2026",
-    total: 60000,
-    deliveryFee: 3500,
-    paymentStatus: "Paid",
-    paymentMethod: "Paid · Card",
-    orderStatus: "Delivered",
-    deliveryAddress: "9 Ring Road, Ibadan, Oyo State",
-    timeline: [
-      {
-        title: "Order placed",
-        time: "12 Nov, 2026 • 10:00 AM",
-        completed: true,
-      },
-      {
-        title: "Payment confirmed",
-        time: "12 Nov, 2026 • 10:02 AM",
-        completed: true,
-      },
-      {
-        title: "Shipped",
-        time: "12 Nov, 2026 • 03:00 PM",
-        completed: true,
-      },
-      {
-        title: "Delivered",
-        time: "13 Nov, 2026 • 02:40 PM",
-        completed: true,
-        current: true,
-      },
-    ],
-  },
-];
-
 /* ─── Glowing Sparkline Wave SVG Component ─── */
 function StatSparkline({ color, pathD }: { color: string; pathD: string }) {
   const gradientId = `grad-${color.replace("#", "")}`;
@@ -338,17 +91,13 @@ function StatSparkline({ color, pathD }: { color: string; pathD: string }) {
 }
 
 /* ─── Reusable Order Details View Component ─── */
-interface OrderDetailsViewProps {
-  order: OrderItem;
-  onClose?: () => void;
-  onMarkAsShipped: () => void;
-}
-
 function OrderDetailsView({
   order,
   onClose,
-  onMarkAsShipped,
-}: OrderDetailsViewProps) {
+}: {
+  order: OrderItem;
+  onClose?: () => void;
+}) {
   return (
     <div className="space-y-4 text-white">
       {/* Card Header & Close */}
@@ -643,7 +392,7 @@ function mapSupabaseOrderToOrderItem(
   index: number,
 ): OrderItem {
   const id = String(row.id ?? row.order_id ?? index + 1);
-  const shortId = id.replace(/-/g, "").slice(0, 6).toUpperCase();
+  void id.replace(/-/g, "").slice(0, 6).toUpperCase();
   const customerName = row.customer_name?.trim() || "Customer";
   const paymentStatus = normalizePaymentStatus(row.payment_status);
   const orderStatus = normalizeOrderStatus(row.order_status, paymentStatus);
@@ -907,30 +656,6 @@ export default function DashboardOrders() {
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-  };
-
-  // Mark currently selected order as shipped
-  const handleMarkAsShipped = () => {
-    if (!selectedOrder) return;
-    setOrders((prev) =>
-      prev.map((ord) => {
-        if (ord.id === selectedOrder.id) {
-          const updatedTimeline = ord.timeline.map((item) =>
-            item.title === "Shipped"
-              ? { ...item, completed: true, current: true, time: "Just now" }
-              : item.title === "Processing"
-                ? { ...item, current: false }
-                : item,
-          );
-          return {
-            ...ord,
-            orderStatus: "Shipped" as OrderStatus,
-            timeline: updatedTimeline,
-          };
-        }
-        return ord;
-      }),
-    );
   };
 
   // Handle clicking an order row:
@@ -1433,10 +1158,7 @@ export default function DashboardOrders() {
             <div className="hidden xl:flex xl:col-span-4 flex-col min-h-0 h-full max-h-full xl:max-h-[calc(100vh-270px)] rounded-2xl bg-[#110f0c] border border-[#231e15] overflow-hidden shadow-xl">
               <div className="flex-1 min-h-0 max-h-full overflow-y-auto p-4 sm:p-5 space-y-4 dash-scrollbar">
                 {selectedOrder && (
-                  <OrderDetailsView
-                    order={selectedOrder}
-                    onMarkAsShipped={handleMarkAsShipped}
-                  />
+                  <OrderDetailsView order={selectedOrder} />
                 )}
               </div>
             </div>
@@ -1458,7 +1180,6 @@ export default function DashboardOrders() {
               <OrderDetailsView
                 order={selectedOrder}
                 onClose={() => setIsMobileModalOpen(false)}
-                onMarkAsShipped={handleMarkAsShipped}
               />
             </div>
           </div>

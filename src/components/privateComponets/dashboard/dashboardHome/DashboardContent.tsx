@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import MainContent from "./MainContent";
 
@@ -10,7 +9,10 @@ const storeStatusItems = [
 ];
 
 export default function DashboardContent() {
-  const { session } = useOutletContext<{ session: any }>() || { session: null };
+  const { session }: { session: any } =
+    (useOutletContext<{ session: any }>() as { session: any }) || {
+      session: null,
+    };
 
   return (
     <MainContent storeStatusItems={storeStatusItems} session={session} />

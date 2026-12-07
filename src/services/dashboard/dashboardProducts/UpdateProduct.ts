@@ -10,8 +10,10 @@ export interface UpdateProductInput {
 }
 
 export async function UpdateProduct(input: UpdateProductInput) {
+  if (!supabase) throw new Error("Supabase not initialized");
+  const sb = supabase!;
   const { data: sessionData, error: sessionError } =
-    await supabase.auth.getSession();
+    await sb.auth.getSession();
 
   if (sessionError || !sessionData.session) {
     throw new Error(sessionError?.message || "Not authenticated");
@@ -34,7 +36,7 @@ export async function UpdateProduct(input: UpdateProductInput) {
     payload.status = input.status;
   }
 
-  const { data, error } = await supabase
+  const { data, error } = await sb
     .from("products")
     .update(payload)
     .eq("id", input.id)

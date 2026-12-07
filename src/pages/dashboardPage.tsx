@@ -19,20 +19,22 @@ function DashboardPage() {
     const [activeTab, setActiveTab] = useState("Dashboard");
     const [searchQuery, setSearchQuery] = useState("");
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-    const [session, setSession] = useState(null);
-    (window as any).supabase = supabase;
+    const [session, setSession] = useState<any>(null);
 
     useEffect(() => {
+        (window as any).supabase = supabase;
         let isMounted = true;
         async function getSession() {
-            const { data, error } = await supabase.auth.getSession();
+            if (!supabase) return;
+            const sb = supabase!;
+            const { data, error } = await sb.auth.getSession();
             if (!isMounted) return;
             if (error || data?.session === null) {
                 console.log("failed to fetch session:", error);
                 setSession(null);
                 return;
             } else if (data?.session) {
-                setSession(data.session);
+                setSession(data.session as any ?? null);
             }
         }
         getSession();

@@ -63,8 +63,8 @@ const initialStats: StatCardData[] = [
 ];
 
 export default function StatsCard({ selectedRange = "this_week" }: StatsCardProps) {
-  // Check cache synchronously on mount - use state so it's reactive to selectedRange
-  const [hasCache, setHasCache] = useState(() => !!getCachedStats(selectedRange));
+  // Check cache synchronously - derived during render, no effect needed
+  const hasCache = !!getCachedStats(selectedRange);
   const cached = hasCache ? getCachedStats(selectedRange) : null;
 
   const [statsData, setStatsData] = useState<DashboardStats>(() => {
@@ -79,11 +79,6 @@ export default function StatsCard({ selectedRange = "this_week" }: StatsCardProp
     };
   });
 
-  // Update hasCache when selectedRange changes
-  useEffect(() => {
-    setHasCache(!!getCachedStats(selectedRange));
-  }, [selectedRange]);
-
   // Track if we've already animated (only animate on first visit with no cache)
   const hasAnimated = useRef(false);
   const [isAnimating, setIsAnimating] = useState(false);
@@ -97,14 +92,17 @@ export default function StatsCard({ selectedRange = "this_week" }: StatsCardProp
 
   // Use ref to avoid stale closure for hasCache in fetch effect
   const hasCacheRef = useRef(hasCache);
-  hasCacheRef.current = hasCache;
 
   useEffect(() => {
+    hasCacheRef.current = hasCache;
     let timerId: ReturnType<typeof setTimeout> | null = null;
 
     async function fetchStats() {
       try {
         const period = selectedRange;
+
+        if (!supabase) return;
+        const sb = supabase!;
 
         const [
           salesResult,
@@ -112,10 +110,10 @@ export default function StatsCard({ selectedRange = "this_week" }: StatsCardProp
           customersResult,
           averageResult,
         ] = await Promise.all([
-          supabase.rpc("get_sales_summary", { p_period: period }),
-          supabase.rpc("get_total_orders", { p_period: period }),
-          supabase.rpc("get_total_new_customers", { p_period: period }),
-          supabase.rpc("get_average_orders", { p_period: period }),
+          sb.rpc("get_sales_summary", { p_period: period }),
+          sb.rpc("get_total_orders", { p_period: period }),
+          sb.rpc("get_total_new_customers", { p_period: period }),
+          sb.rpc("get_average_orders", { p_period: period }),
         ]);
 
         const results = [

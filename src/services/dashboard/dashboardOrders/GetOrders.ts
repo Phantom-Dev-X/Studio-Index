@@ -24,8 +24,10 @@ export interface SupabaseOrderRow {
 }
 
 export async function GetOrders(): Promise<SupabaseOrderRow[]> {
+  if (!supabase) return [];
+  const sb = supabase!;
   const { data: sessionData, error: sessionError } =
-    await supabase.auth.getSession();
+    await sb.auth.getSession();
 
   if (sessionError || !sessionData.session) {
     console.log("Failed to get session:", sessionError?.message);
@@ -34,7 +36,7 @@ export async function GetOrders(): Promise<SupabaseOrderRow[]> {
 
   const userId = sessionData.session.user.id;
 
-  const { data, error } = await supabase
+  const { data, error } = await sb
     .from("orders")
     .select("*")
     .eq("seller_id", userId)
@@ -45,7 +47,7 @@ export async function GetOrders(): Promise<SupabaseOrderRow[]> {
   }
 
   // Fallback in case the table is named singular "order"
-  const { data: fallbackData, error: fallbackError } = await supabase
+  const { data: fallbackData, error: fallbackError } = await sb
     .from("order")
     .select("*")
     .eq("seller_id", userId)

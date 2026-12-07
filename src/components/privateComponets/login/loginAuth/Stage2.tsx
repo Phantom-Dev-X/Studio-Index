@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import ErrorModal from "../ErrorModal";
 import Spinner from "../Spinner";
 import supabase from "../../../../lib/supabase";
@@ -139,9 +139,8 @@ export default function Stage2({
                     {/* Red error underline indicator */}
                     <div
                         aria-hidden="true"
-                        className={`absolute bottom-0 left-0 w-full h-[2px] bg-[#ff6b6b] origin-left transition-transform duration-300 ease-out pointer-events-none ${
-                            hasPasswordError ? "scale-x-100" : "scale-x-0"
-                        }`}
+                        className={`absolute bottom-0 left-0 w-full h-[2px] bg-[#ff6b6b] origin-left transition-transform duration-300 ease-out pointer-events-none ${hasPasswordError ? "scale-x-100" : "scale-x-0"
+                            }`}
                     />
                 </div>
 
@@ -154,11 +153,10 @@ export default function Stage2({
                 type="button"
                 disabled={isLoading}
                 onClick={handleSignIn}
-                className={`w-full mt-7 flex items-center justify-center gap-2 bg-[#f5b82e] text-black font-semibold text-[15px] py-3.5 px-5 rounded-full shadow-[0_10px_30px_-10px_rgba(245,184,46,0.6)] transition-all ${
-                    isLoading
-                        ? "opacity-80 cursor-not-allowed"
-                        : "cursor-pointer hover:-translate-y-0.5 hover:shadow-[0_14px_36px_-10px_rgba(245,184,46,0.75)] active:scale-[0.98]"
-                }`}
+                className={`w-full mt-7 flex items-center justify-center gap-2 bg-[#f5b82e] text-black font-semibold text-[15px] py-3.5 px-5 rounded-full shadow-[0_10px_30px_-10px_rgba(245,184,46,0.6)] transition-all ${isLoading
+                    ? "opacity-80 cursor-not-allowed"
+                    : "cursor-pointer hover:-translate-y-0.5 hover:shadow-[0_14px_36px_-10px_rgba(245,184,46,0.75)] active:scale-[0.98]"
+                    }`}
             >
                 {isLoading ? (
                     <>
