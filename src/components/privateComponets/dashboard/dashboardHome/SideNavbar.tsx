@@ -18,8 +18,8 @@ import {
   GearIcon,
   SignOutIcon,
 } from "@phosphor-icons/react";
-import logo from "../../../../../public/StudioIndex.png";
 import { NavLink, useNavigate } from "react-router-dom";
+import { supabaseProductImageUrl } from "../../../../utils/supabaseImage";
 import { useEffect, useState, useRef } from "react";
 import supabase from "../../../../lib/supabase";
 import {
@@ -191,7 +191,7 @@ export function SideNavbar({
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="w-8 h-8 lg:w-9 lg:h-9 xl:w-10 xl:h-10 shrink-0 flex items-center justify-center">
               <img
-                src={logo}
+                src={supabaseProductImageUrl('brand/StudioIndex.png')}
                 alt="Studio Index logo"
                 className="w-full h-full object-contain drop-shadow-[0_0_10px_rgba(246,185,28,0.3)]"
               />
