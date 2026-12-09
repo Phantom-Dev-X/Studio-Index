@@ -7,7 +7,7 @@ import {
 import type { Icon } from "@phosphor-icons/react";
 import { StatCard } from "../../shared/StatCard";
 import type { StatCardData } from "../../shared/StatCard";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import supabase from "../../../../../lib/supabase";
 import { getCachedStats, setCachedStats } from "../../../../../utils/dashboardStatsCache";
 import { useCountUp, formatNumber } from "../../../../../hooks/useCountUp";
@@ -63,11 +63,8 @@ const initialStats: StatCardData[] = [
 ];
 
 export default function StatsCard({ selectedRange = "this_week" }: StatsCardProps) {
-  // Check cache synchronously - derived during render, no effect needed
-  const hasCache = !!getCachedStats(selectedRange);
-  const cached = hasCache ? getCachedStats(selectedRange) : null;
-
   const [statsData, setStatsData] = useState<DashboardStats>(() => {
+    const cached = getCachedStats(selectedRange);
     if (cached) {
       return cached.data;
     }
@@ -79,23 +76,14 @@ export default function StatsCard({ selectedRange = "this_week" }: StatsCardProp
     };
   });
 
-  // Track if we've already animated (only animate on first visit with no cache)
-  const hasAnimated = useRef(false);
-  const [isAnimating, setIsAnimating] = useState(false);
-
-  // Animate each stat independently - only animate if first visit (no cache)
-  const shouldAnimate = isAnimating && !hasCache;
-  const animatedSales = useCountUp(statsData.totalSales, 1200, shouldAnimate);
-  const animatedOrders = useCountUp(statsData.totalOrders, 1000, shouldAnimate);
-  const animatedCustomers = useCountUp(statsData.totalNewCustomers, 800, shouldAnimate);
-  const animatedAverage = useCountUp(statsData.averageOrdersPerDay, 1000, shouldAnimate);
-
-  // Use ref to avoid stale closure for hasCache in fetch effect
-  const hasCacheRef = useRef(hasCache);
+  // Animate each stat smoothly from its current displayed value whenever data changes (up or down)
+  const animatedSales = useCountUp(statsData.totalSales, 500);
+  const animatedOrders = useCountUp(statsData.totalOrders, 450);
+  const animatedCustomers = useCountUp(statsData.totalNewCustomers, 400);
+  const animatedAverage = useCountUp(statsData.averageOrdersPerDay, 450);
 
   useEffect(() => {
-    hasCacheRef.current = hasCache;
-    let timerId: ReturnType<typeof setTimeout> | null = null;
+    let cancelled = false;
 
     async function fetchStats() {
       try {
@@ -115,6 +103,8 @@ export default function StatsCard({ selectedRange = "this_week" }: StatsCardProp
           sb.rpc("get_total_new_customers", { p_period: period }),
           sb.rpc("get_average_orders", { p_period: period }),
         ]);
+
+        if (cancelled) return;
 
         const results = [
           salesResult,
@@ -141,23 +131,19 @@ export default function StatsCard({ selectedRange = "this_week" }: StatsCardProp
         // Update cache for next visit
         setCachedStats(freshStats, period);
 
-        // Update state - but DON'T re-animate if we already have cache
+        // Update state; useCountUp will animate smoothly from previous value to freshStats
         setStatsData(freshStats);
-
-        // Start animation ONLY on first visit (no cache) - AFTER fetch completes
-        if (!hasCacheRef.current && !hasAnimated.current) {
-          hasAnimated.current = true;
-          timerId = setTimeout(() => setIsAnimating(true), 100);
-        }
       } catch (err) {
-        console.error("Failed to load dashboard stats:", err);
+        if (!cancelled) {
+          console.error("Failed to load dashboard stats:", err);
+        }
       }
     }
 
     fetchStats();
 
     return () => {
-      if (timerId !== null) clearTimeout(timerId);
+      cancelled = true;
     };
   }, [selectedRange]);
 

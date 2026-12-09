@@ -2,52 +2,68 @@ import { useEffect, useRef, useState } from "react";
 
 export function useCountUp(
   endValue: number,
-  duration: number = 1000,
-  startOnMount: boolean = true
+  duration: number = 450,
+  animate: boolean = true
 ): number {
-  const [displayValue, setDisplayValue] = useState(0);
+  const [displayValue, setDisplayValue] = useState(endValue);
+  const displayValueRef = useRef(endValue);
   const frameRef = useRef<number | null>(null);
-  const startTimeRef = useRef<number | null>(null);
-  const startedRef = useRef(false);
 
   useEffect(() => {
-    if (!startOnMount || startedRef.current) return;
-    startedRef.current = true;
+    if (frameRef.current !== null) {
+      cancelAnimationFrame(frameRef.current);
+      frameRef.current = null;
+    }
 
-    const animate = (timestamp: number) => {
-      if (startTimeRef.current === null) {
-        startTimeRef.current = timestamp;
+    const startValue = displayValueRef.current;
+
+    if (!animate || duration <= 0 || startValue === endValue) {
+      displayValueRef.current = endValue;
+      setDisplayValue(endValue);
+      return;
+    }
+
+    let startTime: number | null = null;
+    const isIntTransition =
+      Number.isInteger(startValue) && Number.isInteger(endValue);
+
+    const animateFrame = (timestamp: number) => {
+      if (startTime === null) {
+        startTime = timestamp;
       }
 
-      const elapsed = timestamp - startTimeRef.current;
+      const elapsed = timestamp - startTime;
       const progress = Math.min(elapsed / duration, 1);
 
-      // Easing function (ease-out)
-      const easedProgress = 1 - Math.pow(1 - progress, 3);
-      const currentValue = Math.floor(easedProgress * endValue);
+      if (progress >= 1) {
+        displayValueRef.current = endValue;
+        setDisplayValue(endValue);
+        frameRef.current = null;
+        return;
+      }
 
+      // Easing function (ease-out cubic)
+      const easedProgress = 1 - Math.pow(1 - progress, 3);
+      const rawValue = startValue + (endValue - startValue) * easedProgress;
+      const currentValue = isIntTransition
+        ? Math.round(rawValue)
+        : Math.round(rawValue * 100) / 100;
+
+      displayValueRef.current = currentValue;
       setDisplayValue(currentValue);
 
-      if (progress < 1) {
-        frameRef.current = requestAnimationFrame(animate);
-      }
+      frameRef.current = requestAnimationFrame(animateFrame);
     };
 
-    frameRef.current = requestAnimationFrame(animate);
+    frameRef.current = requestAnimationFrame(animateFrame);
 
     return () => {
       if (frameRef.current !== null) {
         cancelAnimationFrame(frameRef.current);
+        frameRef.current = null;
       }
     };
-  }, [endValue, duration, startOnMount]);
-
-  // Reset when endValue changes (e.g., after fresh fetch)
-  useEffect(() => {
-    startedRef.current = false;
-    startTimeRef.current = null;
-    setDisplayValue(0);
-  }, [endValue]);
+  }, [endValue, duration, animate]);
 
   return displayValue;
 }

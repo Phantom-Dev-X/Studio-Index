@@ -61,8 +61,10 @@ export async function GetSellerProfile(): Promise<{
 
 export async function GetSellerHeaderInfo(): Promise<{
   storeName: string;
+  businessName: string;
   username: string;
   avatarUrl: string | null;
+  fullName: string | null;
 } | null> {
   if (!supabase) return null;
   const sb = supabase!;
@@ -77,7 +79,7 @@ export async function GetSellerHeaderInfo(): Promise<{
 
   const { data, error } = await sb
     .from("sellers")
-    .select("store_name, username, avatar_url, full_name")
+    .select("store_name, business_name, username, avatar_url, full_name")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -86,8 +88,10 @@ export async function GetSellerHeaderInfo(): Promise<{
       (user.user_metadata?.store_name as string | undefined) || "My Store";
     return {
       storeName: metaName,
+      businessName: (user.user_metadata?.business_name as string | undefined) || "",
       username: (user.user_metadata?.username as string | undefined) || "",
       avatarUrl: null,
+      fullName: user.user_metadata?.full_name || null,
     };
   }
 
@@ -97,8 +101,10 @@ export async function GetSellerHeaderInfo(): Promise<{
       data.full_name ||
       (user.user_metadata?.store_name as string | undefined) ||
       "My Store",
+    businessName: data.business_name || "",
     username: data.username || "",
     avatarUrl: data.avatar_url || null,
+    fullName: data.full_name || null,
   };
 }
 

@@ -20,11 +20,17 @@ import {
   Check,
   Briefcase,
   WarningCircle,
+  Pencil,
+  TrashSimple,
 } from "@phosphor-icons/react";
 import {
   GetCustomers,
   GetNewCustomersCount,
 } from "../../../../services/dashboard/dashboardCustomers/GetCustomers";
+import { UpdateCustomer } from "../../../../services/dashboard/dashboardCustomers/UpdateCustomer";
+import { EditCustomerModal } from "./EditCustomerModal";
+import { DeleteCustomerModal } from "./DeleteCustomerModal";
+import supabase from "../../../../lib/supabase";
 import type {
   CustomerOrderRow,
   FirstOrderInfo,
@@ -41,12 +47,14 @@ export interface ActivityItem {
 
 export interface CustomerData {
   id: string;
+  sellerId: string;
   name: string;
   subtitle?: string;
   isGuest?: boolean;
   customerSince?: string;
   firstPaidAt: string;
   firstPaidTimestamp: number;
+  avatarPath: string | null;
   avatarType: "letter" | "user" | "bag";
   avatarLetter?: string;
   avatarBg: string;
@@ -81,7 +89,7 @@ const CUSTOMER_PERIOD_OPTIONS = [
 type CustomerPeriod = (typeof CUSTOMER_PERIOD_OPTIONS)[number]["value"];
 type CustomerTypeFilter = "all" | "repeat" | "one_time";
 type CustomerSortOption = "newest" | "oldest" | "spent_desc" | "orders_desc";
-type CustomerDropdownId = "time" | "type" | "activity" | "sort";
+type CustomerDropdownId = "time" | "type" | "activity" | "sort" | "detail_actions";
 
 function matchesActivityPeriod(
   timestamp: number,
@@ -155,6 +163,7 @@ function mapCustomersFromSupabase(
     const latestOrder = paidOrders[0];
 
     const rawName =
+      row.customer_name?.trim() ||
       latestOrder?.customer_name?.trim() ||
       firstOrder?.customer_name?.trim() ||
       "";
@@ -221,6 +230,7 @@ function mapCustomersFromSupabase(
 
     return {
       id: row.id,
+      sellerId: row.seller_id,
       name: displayName,
       subtitle: rawName ? undefined : "Phone customer",
       isGuest: !rawName,
@@ -229,6 +239,7 @@ function mapCustomersFromSupabase(
       firstPaidTimestamp,
       avatarType: rawName ? "letter" : "user",
       avatarLetter: rawName ? rawName.charAt(0).toUpperCase() : undefined,
+      avatarPath: row.avatar_path ?? null,
       avatarBg: rawName
         ? AVATAR_BGS[index % AVATAR_BGS.length]
         : "bg-[#25221c] text-[#88837a]",
@@ -297,6 +308,17 @@ export default function DashboardCustomers() {
   const [exportNotice, setExportNotice] = useState<string | null>(null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
 
+  // Edit / Delete modals & table row action menu
+  const [editCustomer, setEditCustomer] = useState<CustomerData | null>(null);
+  const [deleteCustomer, setDeleteCustomer] = useState<CustomerData | null>(null);
+  const [avatarUrls, setAvatarUrls] = useState<Record<string, string>>({});
+  const [brokenAvatars, setBrokenAvatars] = useState<Record<string, boolean>>({});
+  const [rowActionMenu, setRowActionMenu] = useState<{
+    customer: CustomerData;
+    top: number;
+    left: number;
+  } | null>(null);
+
   const loadCustomersData = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -325,23 +347,34 @@ export default function DashboardCustomers() {
   }, [loadCustomersData]);
 
   useEffect(() => {
-    if (!openDropdown) return;
+    if (!openDropdown && !rowActionMenu) return;
     function handleOutside(e: MouseEvent) {
       const target = e.target as HTMLElement | null;
       if (!target?.closest("[data-customer-dropdown]")) {
         setOpenDropdown(null);
       }
+      if (!target?.closest("[data-row-action-menu]")) {
+        setRowActionMenu(null);
+      }
     }
     function handleEsc(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpenDropdown(null);
+      if (e.key === "Escape") {
+        setOpenDropdown(null);
+        setRowActionMenu(null);
+      }
+    }
+    function handleScroll() {
+      setRowActionMenu(null);
     }
     document.addEventListener("mousedown", handleOutside);
     document.addEventListener("keydown", handleEsc);
+    window.addEventListener("scroll", handleScroll, true);
     return () => {
       document.removeEventListener("mousedown", handleOutside);
       document.removeEventListener("keydown", handleEsc);
+      window.removeEventListener("scroll", handleScroll, true);
     };
-  }, [openDropdown]);
+  }, [openDropdown, rowActionMenu]);
 
   // Selected customer object
   const selectedCustomer = useMemo(() => {
@@ -349,6 +382,43 @@ export default function DashboardCustomers() {
       customers.find((c) => c.id === selectedCustomerId) || customers[0] || null
     );
   }, [customers, selectedCustomerId]);
+
+  // Signed URLs for all customer avatars in table, grid, and detail panel
+  useEffect(() => {
+    let cancelled = false;
+    const paths = Array.from(
+      new Set(
+        customers
+          .map((c) => c.avatarPath)
+          .filter((p): p is string => Boolean(p)),
+      ),
+    );
+    if (!supabase || paths.length === 0) {
+      setAvatarUrls({});
+      return;
+    }
+    const sb = supabase;
+    (async () => {
+      const { data, error } = await sb.storage
+        .from("seller-customer-avatars")
+        .createSignedUrls(paths, 3600);
+      if (cancelled || error || !data) {
+        if (!cancelled) setAvatarUrls({});
+        return;
+      }
+      const nextMap: Record<string, string> = {};
+      for (const item of data) {
+        if (item.path && item.signedUrl && !item.error) {
+          nextMap[item.path] = item.signedUrl;
+        }
+      }
+      setAvatarUrls(nextMap);
+      setBrokenAvatars({});
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [customers]);
 
   // Filter, Search & Sort Logic
   const filteredCustomers = useMemo(() => {
@@ -459,17 +529,109 @@ export default function DashboardCustomers() {
   };
 
   // WhatsApp click handler
-  const handleWhatsApp = () => {
-    if (!selectedCustomer) return;
-    const cleanPhone = selectedCustomer.phone.replace(/[^0-9]/g, "");
+  const handleWhatsApp = (targetCustomer?: CustomerData | null) => {
+    const cust = targetCustomer ?? selectedCustomer;
+    if (!cust) return;
+    const cleanPhone = cust.phone.replace(/[^0-9]/g, "");
     const intlPhone = cleanPhone.startsWith("0")
       ? `234${cleanPhone.slice(1)}`
       : cleanPhone;
     window.open(
       `https://wa.me/${intlPhone}?text=Hello%20${encodeURIComponent(
-        selectedCustomer.name
+        cust.name
       )},%20thank%20you%20for%20shopping%20with%20Studio%20Index!`,
       "_blank"
+    );
+  };
+
+  // Open edit modal for a customer
+  const handleEditCustomer = (c: CustomerData) => {
+    setRowActionMenu(null);
+    setOpenDropdown(null);
+    setEditCustomer(c);
+  };
+
+  // Save edited customer name / avatar
+  const handleSaveCustomer = async (updates: {
+    name: string;
+    avatarPath: string | null;
+  }) => {
+    if (!editCustomer) return;
+    await UpdateCustomer({
+      customerId: editCustomer.id,
+      sellerId: editCustomer.sellerId,
+      name: updates.name,
+      avatarPath: updates.avatarPath,
+    });
+    setEditCustomer(null);
+    await loadCustomersData();
+  };
+
+  // Open delete confirmation modal for a customer
+  const handleDeleteCustomer = (c: CustomerData) => {
+    setRowActionMenu(null);
+    setOpenDropdown(null);
+    setDeleteCustomer(c);
+  };
+
+  // Shared avatar renderer (uses Supabase signed URL when ready, otherwise placeholder)
+  const renderCustomerAvatar = (
+    cust: CustomerData,
+    size: "sm" | "md" | "lg",
+  ) => {
+    const sizeClasses =
+      size === "lg"
+        ? "w-14 h-14 text-2xl"
+        : size === "md"
+          ? "w-10 h-10 text-sm"
+          : "w-8 h-8 text-xs";
+    const iconSize = size === "lg" ? 24 : size === "md" ? 18 : 14;
+    const avatarPath = cust.avatarPath;
+    const avatarUrl =
+      avatarPath && !brokenAvatars[avatarPath] ? avatarUrls[avatarPath] : null;
+
+    if (avatarUrl) {
+      return (
+        <img
+          key={`${cust.id}-${avatarPath}`}
+          src={avatarUrl}
+          alt={`${cust.name} avatar`}
+          onError={() => {
+            if (avatarPath) {
+              setBrokenAvatars((prev) => ({ ...prev, [avatarPath]: true }));
+            }
+          }}
+          className={`${sizeClasses} rounded-full object-cover border border-[#302b22] shrink-0`}
+        />
+      );
+    }
+
+    if (cust.avatarType === "letter") {
+      return (
+        <div
+          className={`${sizeClasses} rounded-full ${cust.avatarBg} text-white font-bold flex items-center justify-center shrink-0 ${size === "lg" ? "font-extrabold shadow-lg" : "shadow-sm"}`}
+        >
+          {cust.avatarLetter}
+        </div>
+      );
+    }
+
+    if (cust.avatarType === "bag") {
+      return (
+        <div
+          className={`${sizeClasses} rounded-full ${cust.avatarBg} flex items-center justify-center shrink-0 border border-[#302b22]`}
+        >
+          <ShoppingBag size={iconSize} weight="fill" />
+        </div>
+      );
+    }
+
+    return (
+      <div
+        className={`${sizeClasses} rounded-full ${cust.avatarBg} flex items-center justify-center shrink-0 border border-[#302b22]`}
+      >
+        <User size={iconSize} weight="fill" />
+      </div>
     );
   };
 
@@ -973,25 +1135,7 @@ export default function DashboardCustomers() {
                                 <td className="py-3.5 px-4 sm:px-5">
                                   <div className="flex items-center gap-3">
                                     {/* Avatar */}
-                                    {cust.avatarType === "letter" ? (
-                                      <div
-                                        className={`w-8 h-8 rounded-full ${cust.avatarBg} text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-sm`}
-                                      >
-                                        {cust.avatarLetter}
-                                      </div>
-                                    ) : cust.avatarType === "bag" ? (
-                                      <div
-                                        className={`w-8 h-8 rounded-full ${cust.avatarBg} flex items-center justify-center shrink-0 border border-[#302b22]`}
-                                      >
-                                        <ShoppingBag size={14} weight="fill" />
-                                      </div>
-                                    ) : (
-                                      <div
-                                        className={`w-8 h-8 rounded-full ${cust.avatarBg} flex items-center justify-center shrink-0 border border-[#302b22]`}
-                                      >
-                                        <User size={14} weight="fill" />
-                                      </div>
-                                    )}
+                                    {renderCustomerAvatar(cust, "sm")}
 
                                     {/* Name & Subtitle */}
                                     <div className="min-w-0">
@@ -1058,9 +1202,33 @@ export default function DashboardCustomers() {
                                 <td className="py-3.5 px-4 text-center">
                                   <button
                                     type="button"
+                                    data-row-action-menu
                                     onClick={(e) => {
                                       e.stopPropagation();
-                                      setSelectedCustomerId(cust.id);
+                                      if (rowActionMenu?.customer.id === cust.id) {
+                                        setRowActionMenu(null);
+                                        return;
+                                      }
+                                      const rect =
+                                        e.currentTarget.getBoundingClientRect();
+                                      const menuWidth = 176;
+                                      const menuHeight = 168;
+                                      const openUp =
+                                        rect.bottom + menuHeight >
+                                        window.innerHeight - 12;
+                                      setRowActionMenu({
+                                        customer: cust,
+                                        top: openUp
+                                          ? rect.top - menuHeight - 6
+                                          : rect.bottom + 6,
+                                        left: Math.max(
+                                          12,
+                                          Math.min(
+                                            rect.right - menuWidth,
+                                            window.innerWidth - menuWidth - 12,
+                                          ),
+                                        ),
+                                      });
                                     }}
                                     className="p-1.5 text-[#7a7469] hover:text-[#f6b91c] hover:bg-[#1f1b13] rounded-lg transition-colors cursor-pointer"
                                     title="Customer Options"
@@ -1145,25 +1313,7 @@ export default function DashboardCustomers() {
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div className="flex items-center gap-3 min-w-0">
-                            {cust.avatarType === "letter" ? (
-                              <div
-                                className={`w-10 h-10 rounded-full ${cust.avatarBg} text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm`}
-                              >
-                                {cust.avatarLetter}
-                              </div>
-                            ) : cust.avatarType === "bag" ? (
-                              <div
-                                className={`w-10 h-10 rounded-full ${cust.avatarBg} flex items-center justify-center shrink-0 border border-[#302b22]`}
-                              >
-                                <ShoppingBag size={18} weight="fill" />
-                              </div>
-                            ) : (
-                              <div
-                                className={`w-10 h-10 rounded-full ${cust.avatarBg} flex items-center justify-center shrink-0 border border-[#302b22]`}
-                              >
-                                <User size={18} weight="fill" />
-                              </div>
-                            )}
+                            {renderCustomerAvatar(cust, "md")}
                             <div className="min-w-0">
                               <div className="flex items-center gap-2">
                                 <h4 className="font-bold text-white truncate text-sm">
@@ -1227,25 +1377,7 @@ export default function DashboardCustomers() {
 
                   {/* Customer Avatar & Header */}
                   <div className="flex items-center gap-3.5 pr-6">
-                    {selectedCustomer.avatarType === "letter" ? (
-                      <div
-                        className={`w-14 h-14 rounded-full ${selectedCustomer.avatarBg} text-white font-extrabold text-2xl flex items-center justify-center shrink-0 shadow-lg`}
-                      >
-                        {selectedCustomer.avatarLetter}
-                      </div>
-                    ) : selectedCustomer.avatarType === "bag" ? (
-                      <div
-                        className={`w-14 h-14 rounded-full ${selectedCustomer.avatarBg} flex items-center justify-center shrink-0 border border-[#302b22] text-xl`}
-                      >
-                        <ShoppingBag size={24} weight="fill" />
-                      </div>
-                    ) : (
-                      <div
-                        className={`w-14 h-14 rounded-full ${selectedCustomer.avatarBg} flex items-center justify-center shrink-0 border border-[#302b22] text-xl`}
-                      >
-                        <User size={24} weight="fill" />
-                      </div>
-                    )}
+                    {renderCustomerAvatar(selectedCustomer, "lg")}
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
@@ -1266,7 +1398,7 @@ export default function DashboardCustomers() {
                     {/* WhatsApp Button */}
                     <button
                       type="button"
-                      onClick={handleWhatsApp}
+                      onClick={() => handleWhatsApp()}
                       className="flex-1 flex items-center justify-center gap-2 bg-[#17140e] border border-[#2e271c] hover:border-[#f6b91c]/60 text-[#f6b91c] hover:bg-[#201c13] font-semibold text-xs py-2.5 px-3 rounded-xl transition-all duration-200 cursor-pointer shadow-sm active:scale-[0.98]"
                     >
                       <WhatsappLogo size={17} weight="bold" />
@@ -1274,14 +1406,53 @@ export default function DashboardCustomers() {
                     </button>
 
                     {/* More Options Button */}
-                    <button
-                      type="button"
-                      onClick={() => handleCopy(selectedCustomer.phone, "phone")}
-                      className="w-10 h-10 rounded-xl bg-[#17140e] border border-[#2e271c] hover:border-[#f6b91c]/50 text-[#88837a] hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
-                      title="Copy customer phone"
-                    >
-                      <DotsThree size={20} weight="bold" />
-                    </button>
+                    <div data-customer-dropdown className="relative shrink-0">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOpenDropdown((prev) =>
+                            prev === "detail_actions" ? null : "detail_actions",
+                          )
+                        }
+                        className="w-10 h-10 rounded-xl bg-[#17140e] border border-[#2e271c] hover:border-[#f6b91c]/50 text-[#88837a] hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                        title="Customer options"
+                      >
+                        <DotsThree size={20} weight="bold" />
+                      </button>
+
+                      {openDropdown === "detail_actions" && (
+                        <div className="absolute right-0 top-full mt-2 w-44 bg-[#14120e] border border-[#231e15] rounded-xl shadow-2xl py-1.5 z-50">
+                          <button
+                            type="button"
+                            onClick={() => handleEditCustomer(selectedCustomer)}
+                            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#d4cfc5] hover:bg-[#1f1b13] hover:text-[#f6b91c] transition-colors cursor-pointer text-left"
+                          >
+                            <Pencil size={14} weight="bold" />
+                            <span>Edit customer</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              handleCopy(selectedCustomer.phone, "Phone");
+                              setOpenDropdown(null);
+                            }}
+                            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#d4cfc5] hover:bg-[#1f1b13] hover:text-white transition-colors cursor-pointer text-left"
+                          >
+                            <Phone size={14} weight="bold" />
+                            <span>Copy phone</span>
+                          </button>
+                          <div className="my-1 border-t border-[#231e15]" />
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteCustomer(selectedCustomer)}
+                            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#ef4444] hover:bg-[#ef4444]/10 transition-colors cursor-pointer text-left"
+                          >
+                            <TrashSimple size={14} weight="bold" />
+                            <span>Delete customer</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   {/* Section 1: Contact Information */}
@@ -1391,6 +1562,101 @@ export default function DashboardCustomers() {
           </div>
         </div>
       </main>
+
+      {/* Table Row Actions Floating Menu */}
+      {rowActionMenu && (
+        <div
+          data-row-action-menu
+          style={{
+            top: `${rowActionMenu.top}px`,
+            left: `${rowActionMenu.left}px`,
+          }}
+          className="fixed z-50 w-44 bg-[#14120e] border border-[#231e15] rounded-xl shadow-2xl py-1.5"
+        >
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedCustomerId(rowActionMenu.customer.id);
+              setRowActionMenu(null);
+            }}
+            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#d4cfc5] hover:bg-[#1f1b13] hover:text-white transition-colors cursor-pointer text-left"
+          >
+            <User size={14} weight="bold" />
+            <span>View details</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleEditCustomer(rowActionMenu.customer)}
+            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#d4cfc5] hover:bg-[#1f1b13] hover:text-[#f6b91c] transition-colors cursor-pointer text-left"
+          >
+            <Pencil size={14} weight="bold" />
+            <span>Edit customer</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              handleWhatsApp(rowActionMenu.customer);
+              setRowActionMenu(null);
+            }}
+            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#d4cfc5] hover:bg-[#1f1b13] hover:text-[#f6b91c] transition-colors cursor-pointer text-left"
+          >
+            <WhatsappLogo size={14} weight="bold" />
+            <span>Message WhatsApp</span>
+          </button>
+          <div className="my-1 border-t border-[#231e15]" />
+          <button
+            type="button"
+            onClick={() => handleDeleteCustomer(rowActionMenu.customer)}
+            className="w-full flex items-center gap-2.5 px-3.5 py-2 text-xs text-[#ef4444] hover:bg-[#ef4444]/10 transition-colors cursor-pointer text-left"
+          >
+            <TrashSimple size={14} weight="bold" />
+            <span>Delete customer</span>
+          </button>
+        </div>
+      )}
+
+      {/* Edit customer modal */}
+      <EditCustomerModal
+        customer={
+          editCustomer
+            ? {
+                id: editCustomer.id,
+                seller_id: editCustomer.sellerId,
+                normalized_phone: editCustomer.phone,
+                first_paid_order_id: null,
+                first_paid_at: editCustomer.firstPaidAt,
+                created_at: editCustomer.firstPaidAt,
+                customer_name: editCustomer.isGuest ? "" : editCustomer.name,
+                avatar_path: editCustomer.avatarPath,
+                first_order: null,
+              }
+            : null
+        }
+        onClose={() => setEditCustomer(null)}
+        onSave={handleSaveCustomer}
+      />
+
+      {/* Delete customer confirmation modal */}
+      <DeleteCustomerModal
+        customer={
+          deleteCustomer
+            ? {
+                id: deleteCustomer.id,
+                name: deleteCustomer.name,
+                seller_id: deleteCustomer.sellerId,
+              }
+            : null
+        }
+        onClose={() => setDeleteCustomer(null)}
+        onDeleted={async () => {
+          const deletedId = deleteCustomer?.id;
+          setDeleteCustomer(null);
+          if (selectedCustomerId === deletedId) {
+            setSelectedCustomerId("");
+          }
+          await loadCustomersData();
+        }}
+      />
     </>
   );
 }

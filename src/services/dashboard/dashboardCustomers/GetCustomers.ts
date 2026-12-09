@@ -15,6 +15,8 @@ export interface SellerCustomerRow {
   first_paid_order_id: string | null;
   first_paid_at: string;
   created_at: string;
+  customer_name: string | null;
+  avatar_path: string | null;
   first_order: FirstOrderInfo | FirstOrderInfo[] | null;
 }
 
@@ -75,6 +77,8 @@ export async function GetCustomers(): Promise<CustomersFetchResult> {
         id,
         seller_id,
         normalized_phone,
+        customer_name,
+        avatar_path,
         first_paid_order_id,
         first_paid_at,
         created_at,

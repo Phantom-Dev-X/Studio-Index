@@ -3,17 +3,19 @@ import {
     ThumbsUpIcon,
     TrophyIcon,
 } from "@phosphor-icons/react";
-import earbuds from "../../../../../assets/products/Glossy Earbuds with Golden Orbit.png";
-import Bagpack from "../../../../../assets/products/bagpack.png";
-import dd from "../../../../../assets/products/p25-white-sneakers.jpg";
 import rank1 from "../../../../../assets/ranks/rank1.png";
 import rank2 from "../../../../../assets/ranks/rank2.png";
 import rank3 from "../../../../../assets/ranks/rank3.png";
 import catalogMomentumBg from "../../../../../assets/catalog-momentum-bg.jpg";
 import supabase from "../../../../../lib/supabase";
+import { supabaseProductImageUrl } from "../../../../../utils/supabaseImage";
 import { useEffect, useState } from "react";
 
-const fallbackImages = [earbuds, Bagpack, dd];
+const fallbackImages = [
+    supabaseProductImageUrl("earbuds.png"),
+    supabaseProductImageUrl("bagpack.png"),
+    supabaseProductImageUrl("p25-white-sneakers.jpg"),
+];
 const rankBadges = [rank1, rank2, rank3];
 
 const cardThemes = [
@@ -59,7 +61,7 @@ export default function TopProduct() {
         getTopProducts();
     }, []);
 
-    const displayedProducts = product ? product.slice(0, 1) : [];
+    const displayedProducts = product ? product.slice(0, 5) : [];
     const isDense = displayedProducts.length >= 4;
     const isSparse = displayedProducts.length > 0 && displayedProducts.length < 3;
 

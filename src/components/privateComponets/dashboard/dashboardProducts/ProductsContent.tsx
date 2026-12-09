@@ -24,15 +24,8 @@ import { ProductCard } from "./ProductCard";
 import type { ProductData } from "./ProductCard";
 import { EditProductModal } from "./EditProductModal";
 import { AddProductModal } from "./AddProductModal";
-import earbud from "../../../../assets/products/Glossy Earbuds with Golden Orbit.png";
-import nikeshoe from "../../../../assets/products/nikeshoes.png";
-import ps5 from "../../../../assets/products/ps5.png";
-import smartwatch from "../../../../assets/products/smartwatch.png";
-import bag from "../../../../assets/products/bagpack.png";
-import headset from "../../../../assets/products/headset.png";
-import iphone from "../../../../assets/products/iphone15.png";
-import hoddie from "../../../../assets/products/hoodie.jpg";
 import { GetProducts } from "../../../../services/dashboard/dashboardProducts/GetProducts";
+import { supabaseProductImageUrl } from "../../../../utils/supabaseImage";
 import { CreateProduct } from "../../../../services/dashboard/dashboardProducts/CreateProduct";
 import type { CreateProductInput } from "../../../../services/dashboard/dashboardProducts/CreateProduct";
 import { UpdateProduct } from "../../../../services/dashboard/dashboardProducts/UpdateProduct";
@@ -49,7 +42,7 @@ const DUMMY_PRODUCTS: ProductData[] = [
     oldPrice: 60_000,
     discount: 25,
     status: "Published",
-    image: earbud,
+    image: supabaseProductImageUrl("Glossy Earbuds with Golden Orbit.png"),
   },
   {
     id: 2,
@@ -58,7 +51,7 @@ const DUMMY_PRODUCTS: ProductData[] = [
     oldPrice: 100_000,
     discount: 20,
     status: "Published",
-    image: nikeshoe,
+    image: supabaseProductImageUrl("nikeshoes.png"),
   },
   {
     id: 3,
@@ -67,7 +60,7 @@ const DUMMY_PRODUCTS: ProductData[] = [
     oldPrice: 90_000,
     discount: 17,
     status: "Published",
-    image: smartwatch,
+    image: supabaseProductImageUrl("ps5.png"),
   },
   {
     id: 4,
@@ -76,7 +69,7 @@ const DUMMY_PRODUCTS: ProductData[] = [
     oldPrice: 45_000,
     discount: 22,
     status: "Published",
-    image: bag,
+    image: supabaseProductImageUrl("bagpack.png"),
   },
   {
     id: 5,
@@ -85,14 +78,14 @@ const DUMMY_PRODUCTS: ProductData[] = [
     oldPrice: 70_000,
     discount: 14,
     status: "Published",
-    image: ps5,
+    image: supabaseProductImageUrl("ps5.png"),
   },
   {
     id: 6,
     name: "Noise Cancelling Headphones",
     price: 90_000,
     status: "Draft",
-    image: headset,
+    image: supabaseProductImageUrl("headset.png"),
   },
   {
     id: 7,
@@ -101,7 +94,7 @@ const DUMMY_PRODUCTS: ProductData[] = [
     oldPrice: 700_000,
     discount: 7,
     status: "Published",
-    image: iphone,
+    image: supabaseProductImageUrl("iphone15.png"),
   },
   {
     id: 8,
@@ -110,7 +103,7 @@ const DUMMY_PRODUCTS: ProductData[] = [
     oldPrice: 50_000,
     discount: 20,
     status: "Published",
-    image: hoddie,
+    image: supabaseProductImageUrl("hoodie.jpg"),
   },
 ];
 

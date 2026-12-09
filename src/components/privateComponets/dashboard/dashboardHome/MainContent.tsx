@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import GreetingHeader from "./mainContent/GreetingHeader";
 import StatsCard from "./mainContent/StatsCard";
 import SalesOverveiw from "./mainContent/SalesOverveiw";
@@ -16,21 +16,28 @@ interface StoreStatusItem {
 
 interface MainContentProps {
     storeStatusItems: StoreStatusItem[];
-    session: any;
 }
 
 export default function MainContent({
     storeStatusItems,
-    session,
 }: MainContentProps) {
-    const [selectedRange, setSelectedRange] = useState("this_week");
+    const RANGE_STORAGE_KEY = "studio_index_dashboard_range";
+
+    // Persist the chosen date range so it survives navigation between
+    // dashboard pages (analytics, products, etc.) and back to home.
+    const savedRange =
+        typeof window !== "undefined" ? localStorage.getItem(RANGE_STORAGE_KEY) : null;
+    const [selectedRange, setSelectedRange] = useState(savedRange ?? "this_week");
+
+    useEffect(() => {
+        localStorage.setItem(RANGE_STORAGE_KEY, selectedRange);
+    }, [selectedRange]);
 
     return (
         <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-8 xl:p-10 relative z-10">
             <div className="w-full max-w-[1700px] mx-auto space-y-6 sm:space-y-7 lg:space-y-8">
                 {/* ─── Greeting Header & Date Filter ─── */}
                 <GreetingHeader
-                    session={session}
                     selectedRange={selectedRange}
                     setSelectedRange={setSelectedRange}
                 />

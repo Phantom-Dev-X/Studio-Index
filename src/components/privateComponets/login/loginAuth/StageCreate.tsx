@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import supabase from "../../../../lib/supabase";
 import ErrorModal from "../ErrorModal";
 import Spinner from "../Spinner";
+import { Eye, EyeSlash } from "@phosphor-icons/react";
 
 interface StageCreateProps {
     setShowWelcome?: React.Dispatch<React.SetStateAction<boolean>>;
@@ -30,6 +31,8 @@ export default function StageCreate({
     const [isLoading, setIsLoading] = useState<boolean>(false);
     const [isEmailSent, setIsEmailSent] = useState<boolean>(false);
     const [registeredEmail, setRegisteredEmail] = useState<string>("");
+    const [showNewPassword, setShowNewPassword] = useState<boolean>(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState<boolean>(false);
     const symbolRegex = /[!@#$%^&*(),.?":{}|<>_+\-=[\]\\/~`]/;
 
     const getPasswordStrength = (pass: string) => {
@@ -262,7 +265,7 @@ export default function StageCreate({
                 <div className="relative">
                     <input
                         id="newPw"
-                        type="password"
+                        type={showNewPassword ? "text" : "password"}
                         value={newPassword}
                         onChange={(e) => {
                             setNewPassword(e.target.value);
@@ -273,8 +276,22 @@ export default function StageCreate({
                         }}
                         placeholder="At least 8 characters"
                         autoComplete="new-password"
-                        className={`w-full bg-transparent border-0 border-b py-2.5 text-lg text-white placeholder-[#5c5c5c] focus:outline-none transition-colors duration-300 ${strength.color}`}
+                        className={`w-full bg-transparent border-0 border-b py-2.5 text-lg text-white placeholder-[#5c5c5c] focus:outline-none transition-colors duration-300 ${strength.color} pr-10`}
                     />
+
+                    {/* Eye toggle button */}
+                    <button
+                        type="button"
+                        onClick={() => setShowNewPassword((prev) => !prev)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9a9a9a] hover:text-white transition-colors cursor-pointer"
+                        aria-label={showNewPassword ? "Hide password" : "Show password"}
+                    >
+                        {showNewPassword ? (
+                            <EyeSlash size={20} weight="regular" />
+                        ) : (
+                            <Eye size={20} weight="regular" />
+                        )}
+                    </button>
                 </div>
             </div>
 
@@ -290,7 +307,7 @@ export default function StageCreate({
                 <div className="relative">
                     <input
                         id="confirmPw"
-                        type="password"
+                        type={showConfirmPassword ? "text" : "password"}
                         value={confirmPassword}
                         onChange={(e) => {
                             setConfirmPassword(e.target.value);
@@ -301,15 +318,28 @@ export default function StageCreate({
                         }}
                         placeholder="Type it again"
                         autoComplete="new-password"
-                        className="w-full bg-transparent border-0 border-b border-white/[0.16] py-2.5 text-lg text-white placeholder-[#5c5c5c] focus:outline-none focus:border-[#f5b82e] transition-colors"
+                        className="w-full bg-transparent border-0 border-b border-white/[0.16] py-2.5 text-lg text-white placeholder-[#5c5c5c] focus:outline-none focus:border-[#f5b82e] transition-colors pr-10"
                     />
+
+                    {/* Eye toggle button */}
+                    <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword((prev) => !prev)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9a9a9a] hover:text-white transition-colors cursor-pointer"
+                        aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                    >
+                        {showConfirmPassword ? (
+                            <EyeSlash size={20} weight="regular" />
+                        ) : (
+                            <Eye size={20} weight="regular" />
+                        )}
+                    </button>
 
                     {/* Red error underline indicator */}
                     <div
                         aria-hidden="true"
-                        className={`absolute bottom-0 left-0 w-full h-[2px] bg-[#ff6b6b] origin-left transition-transform duration-300 ease-out pointer-events-none ${
-                            hasSignupError ? "scale-x-100" : "scale-x-0"
-                        }`}
+                        className={`absolute bottom-0 left-0 w-full h-[2px] bg-[#ff6b6b] origin-left transition-transform duration-300 ease-out pointer-events-none ${hasSignupError ? "scale-x-100" : "scale-x-0"
+                            }`}
                     />
                 </div>
 
@@ -322,11 +352,10 @@ export default function StageCreate({
                 type="button"
                 disabled={isLoading}
                 onClick={handleCreateAccount}
-                className={`w-full mt-7 flex items-center justify-center gap-2 bg-[#f5b82e] text-black font-semibold text-[15px] py-3.5 px-5 rounded-full shadow-[0_10px_30px_-10px_rgba(245,184,46,0.6)] transition-all ${
-                    isLoading
-                        ? "opacity-80 cursor-not-allowed"
-                        : "cursor-pointer hover:-translate-y-0.5 hover:shadow-[0_14px_36px_-10px_rgba(245,184,46,0.75)] active:scale-[0.98]"
-                }`}
+                className={`w-full mt-7 flex items-center justify-center gap-2 bg-[#f5b82e] text-black font-semibold text-[15px] py-3.5 px-5 rounded-full shadow-[0_10px_30px_-10px_rgba(245,184,46,0.6)] transition-all ${isLoading
+                    ? "opacity-80 cursor-not-allowed"
+                    : "cursor-pointer hover:-translate-y-0.5 hover:shadow-[0_14px_36px_-10px_rgba(245,184,46,0.75)] active:scale-[0.98]"
+                    }`}
             >
                 {isLoading ? (
                     <>

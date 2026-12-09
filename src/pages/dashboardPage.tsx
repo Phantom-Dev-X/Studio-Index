@@ -93,7 +93,6 @@ function DashboardPage() {
                 {session ? (
                     <MainContent
                         storeStatusItems={storeStatusItems}
-                        session={session}
                     />
                 ) : (
                     <Authenticate />

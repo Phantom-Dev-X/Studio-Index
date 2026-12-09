@@ -1,5 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { CalendarBlankIcon, CaretDownIcon, CheckIcon } from "@phosphor-icons/react";
+import { GetSellerHeaderInfo, SELLER_PROFILE_UPDATED_EVENT } from "../../../../../services/dashboard/dashboardSettings/SellerSettingsService";
+import type { SellerProfileData } from "../../../../../services/dashboard/dashboardSettings/SellerSettingsService";
 
 const dateRangeOptions = [
     { label: "Today", value: "today" },
@@ -11,19 +13,71 @@ const dateRangeOptions = [
 ];
 
 interface GreetingHeaderProps {
-    session: any;
     selectedRange?: string;
     setSelectedRange?: (range: string) => void;
 }
 
 export default function GreetingHeader({
-    session,
     selectedRange = "this_week",
     setSelectedRange,
 }: GreetingHeaderProps) {
     const [internalRange, setInternalRange] = useState("this_week");
     const [isOpen, setIsOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
+
+    // Seller profile data from database
+    const [sellerInfo, setSellerInfo] = useState<{
+        fullName: string;
+        businessName: string;
+        storeName: string;
+    }>({
+        fullName: "",
+        businessName: "",
+        storeName: "",
+    });
+
+    // Fetch seller profile data from database
+    useEffect(() => {
+        let mounted = true;
+        GetSellerHeaderInfo().then((info: { fullName: string | null; businessName: string; storeName: string } | null) => {
+            if (mounted && info) {
+                setSellerInfo({
+                    fullName: info.fullName || "",
+                    businessName: info.businessName || "",
+                    storeName: info.storeName || "",
+                });
+            }
+        });
+
+        const handleProfileUpdate = (e: Event) => {
+            const detail = (e as CustomEvent<Partial<SellerProfileData>>).detail;
+            if (!detail) return;
+            setSellerInfo((prev) => ({
+                fullName: detail.full_name ?? prev.fullName,
+                businessName: detail.business_name ?? prev.businessName,
+                storeName: detail.store_name ?? prev.storeName,
+            }));
+        };
+
+        window.addEventListener(SELLER_PROFILE_UPDATED_EVENT, handleProfileUpdate);
+        return () => {
+            mounted = false;
+            window.removeEventListener(SELLER_PROFILE_UPDATED_EVENT, handleProfileUpdate);
+        };
+    }, []);
+
+    // Extract display name: surname from full_name, fallback to business_name, then store_name
+    const getDisplayName = () => {
+        const { fullName, businessName, storeName } = sellerInfo;
+
+        if (fullName) {
+            const nameParts = fullName.trim().split(/\s+/);
+            return nameParts[nameParts.length - 1]; // Last word = surname
+        }
+        if (businessName) return businessName;
+        if (storeName) return storeName;
+        return "Merchant";
+    };
 
     const activeRange = selectedRange !== undefined ? selectedRange : internalRange;
     const handleRangeChange = (val: string) => {
@@ -65,7 +119,7 @@ export default function GreetingHeader({
                 <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl xl:text-5xl font-bold text-white flex items-center gap-2.5 tracking-tight">
                     <span>
                         Good morning,{" "}
-                        {session?.session?.user?.user_metadata?.store_name || session?.user?.user_metadata?.store_name || "Merchant"}
+                        {getDisplayName()}
                     </span>
                     <span className="inline-block text-2xl sm:text-3xl lg:text-4xl">
                         👋

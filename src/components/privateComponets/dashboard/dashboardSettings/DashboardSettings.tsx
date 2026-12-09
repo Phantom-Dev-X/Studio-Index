@@ -10,6 +10,16 @@ import {
 } from "../../../../services/dashboard/dashboardSettings/SellerSettingsService";
 import type { SellerProfileData } from "../../../../services/dashboard/dashboardSettings/SellerSettingsService";
 import {
+  getBankAccounts,
+  upsertBankAccount,
+  setPrimaryBankAccount,
+  deleteBankAccount,
+  type BankAccount,
+} from "../../../../services/dashboard/dashboardSettings/BankAccountService";
+import { verifyBankAccount } from "../../../../services/dashboard/dashboardSettings/AccountVerificationService";
+import { NIGERIAN_BANKS, searchBanks } from "../../../../utils/nigerianBanks";
+import supabase from "../../../../lib/supabase";
+import {
   User,
   Storefront,
   Bell,
@@ -41,6 +51,12 @@ import {
   Clock,
   Copy,
   PencilSimple,
+  Star,
+  WarningOctagon,
+  Trash,
+  Plus,
+  MagnifyingGlass,
+  ShieldCheck as ShieldCheckIcon,
 } from "@phosphor-icons/react";
 
 type SettingsTab =
@@ -97,6 +113,7 @@ export default function DashboardSettings() {
   /* ────────── 2. STORE INFORMATION STATE ────────── */
   const [storeName, setStoreName] = useState("");
   const [storeSlug, setStoreSlug] = useState("");
+  const [storeSlugError, setStoreSlugError] = useState("");
   const [storeTagline, setStoreTagline] = useState("");
   const [storeBio, setStoreBio] = useState("");
   const [storeEmail, setStoreEmail] = useState("");
@@ -146,6 +163,26 @@ export default function DashboardSettings() {
     });
   }, []);
 
+  // Load bank accounts
+  useEffect(() => {
+    const loadBankAccounts = async () => {
+      setIsLoadingBankAccounts(true);
+      try {
+        const { accounts, error } = await getBankAccounts();
+        if (error) {
+          console.error("Failed to load bank accounts:", error);
+        } else {
+          setBankAccounts(accounts ?? []);
+        }
+      } catch (error) {
+        console.error("Failed to load bank accounts:", error);
+      } finally {
+        setIsLoadingBankAccounts(false);
+      }
+    };
+    loadBankAccounts();
+  }, []);
+
   /* ────────── 3. NOTIFICATIONS STATE ────────── */
   const [notifEmailOrders, setNotifEmailOrders] = useState(true);
   const [notifEmailLowStock, setNotifEmailLowStock] = useState(true);
@@ -157,14 +194,23 @@ export default function DashboardSettings() {
   const [notifPushInApp, setNotifPushInApp] = useState(true);
 
   /* ────────── 4. PAYMENTS STATE ────────── */
-  const [bankName, setBankName] = useState("Guaranty Trust Bank (GTBank)");
-  const [accountNumber, setAccountNumber] = useState("0123456789");
-  const [accountName, setAccountName] = useState("TOMI STORE VENTURES LTD");
+  const [bankAccounts, setBankAccounts] = useState<BankAccount[]>([]);
+  const [isLoadingBankAccounts, setIsLoadingBankAccounts] = useState(true);
   const [isBankModalOpen, setIsBankModalOpen] = useState(false);
-  const [tempBankName, setTempBankName] = useState(
-    "Guaranty Trust Bank (GTBank)",
-  );
-  const [tempAccNumber, setTempAccNumber] = useState("0123456789");
+  const [isSavingBankAccount, setIsSavingBankAccount] = useState(false);
+  const [editingAccount, setEditingAccount] = useState<BankAccount | null>(null);
+  const [tempBankName, setTempBankName] = useState("");
+  const [tempAccNumber, setTempAccNumber] = useState("");
+  const [tempAccountName, setTempAccountName] = useState("");
+  const [tempBankCode, setTempBankCode] = useState("");
+  const [tempAccountType, setTempAccountType] = useState<"current" | "savings">("current");
+  // Bank search state
+  const [bankSearchQuery, setBankSearchQuery] = useState("");
+  const [showBankSearch, setShowBankSearch] = useState(false);
+
+  // Account verification state
+  const [isVerifyingAccount, setIsVerifyingAccount] = useState(false);
+  const [verificationResult, setVerificationResult] = useState<{ accountName: string; success: boolean } | null>(null);
   const [paystackActive, setPaystackActive] = useState(true);
   const [flutterwaveActive, setFlutterwaveActive] = useState(true);
   const [virtualAccountsActive, setVirtualAccountsActive] = useState(true);
@@ -210,8 +256,8 @@ export default function DashboardSettings() {
 
   /* ────────── 6. SECURITY STATE ────────── */
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
+  const [isSendingResetEmail, setIsSendingResetEmail] = useState(false);
+  const [resetEmailSent, setResetEmailSent] = useState(false);
   const [sessions, setSessions] = useState([
     {
       id: "s1",
@@ -243,6 +289,13 @@ export default function DashboardSettings() {
   ]);
 
   const handleSaveChanges = async () => {
+    // Validate slug before saving
+    if (storeSlug.length > 0 && storeSlug.length < 5) {
+      setStoreSlugError("Slug must be at least 5 characters");
+      setIsSaving(false);
+      showToast("Please fix the slug error before saving.");
+      return;
+    }
     setIsSaving(true);
     try {
       const updated = await UpdateSellerProfile({
@@ -299,6 +352,31 @@ export default function DashboardSettings() {
     setInviteEmail("");
     setIsInviteModalOpen(false);
     showToast(`Invitation sent to ${inviteEmail}`);
+  };
+
+  // Verify account number using NIBSS via Paystack/Flutterwave
+  const handleVerifyAccount = async () => {
+    if (tempAccNumber.length !== 10 || !tempBankCode) return;
+
+    setIsVerifyingAccount(true);
+    setVerificationResult(null);
+
+    try {
+      const result = await verifyBankAccount(tempAccNumber, tempBankCode);
+      if (result.success && result.account_name) {
+        setVerificationResult({ accountName: result.account_name, success: true });
+        showToast("Account verified successfully!");
+      } else {
+        setVerificationResult({ accountName: result.message || "Could not verify account", success: false });
+        showToast(result.message || "Verification failed");
+      }
+    } catch (error) {
+      console.error("Verification error:", error);
+      setVerificationResult({ accountName: "Verification service unavailable", success: false });
+      showToast("Verification service unavailable");
+    } finally {
+      setIsVerifyingAccount(false);
+    }
   };
 
   return (
@@ -828,17 +906,32 @@ export default function DashboardSettings() {
                         <label className="block text-xs font-medium text-[#b0aaa0]">
                           Store Slug (URL)
                         </label>
-                        <div className="flex items-center bg-[#16130e] border border-[#231e15] focus-within:border-[#f6b91c]/50 rounded-xl px-3.5 py-2.5">
+                        <div className="flex items-center bg-[#16130e] border border={storeSlugError ? '#ef4444' : '#231e15'} focus-within:border={storeSlugError ? '#ef4444' : '#f6b91c'}/50 rounded-xl px-3.5 py-2.5 transition-colors duration-200">
                           <span className="text-xs text-[#6a6456] select-none pr-1">
                             /
                           </span>
                           <input
                             type="text"
                             value={storeSlug}
-                            onChange={(e) => setStoreSlug(e.target.value)}
+                            onChange={(e) => {
+                              const value = e.target.value;
+                              setStoreSlug(value);
+                              // Real-time validation: minimum 5 characters
+                              if (value.length > 0 && value.length < 5) {
+                                setStoreSlugError("Slug must be at least 5 characters");
+                              } else {
+                                setStoreSlugError("");
+                              }
+                            }}
                             className="w-full bg-transparent text-xs sm:text-sm text-white outline-none"
                           />
                         </div>
+                        {storeSlugError && (
+                          <p className="text-xs text-[#ef4444] mt-1 flex items-center gap-1">
+                            <span className="text-[10px]">⚠</span>
+                            {storeSlugError}
+                          </p>
+                        )}
                       </div>
 
                       <div className="space-y-1.5 sm:col-span-2">
@@ -1349,7 +1442,7 @@ export default function DashboardSettings() {
                     </p>
                   </div>
 
-                  {/* Settlement Bank Account Card */}
+                  {/* Settlement Bank Accounts */}
                   <div className="rounded-2xl bg-gradient-to-br from-[#19150e] to-[#110f0c] border border-[#f6b91c]/35 p-5 space-y-4 shadow-lg">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
@@ -1357,17 +1450,12 @@ export default function DashboardSettings() {
                           <Bank size={22} weight="bold" />
                         </div>
                         <div>
-                          <div className="flex items-center gap-2">
-                            <h3 className="text-sm sm:text-base font-bold text-white">
-                              Settlement Bank Account
-                            </h3>
-                            <span className="text-[10px] font-bold text-[#10b981] bg-[#10b981]/15 border border-[#10b981]/30 px-2 py-0.5 rounded-full flex items-center gap-1">
-                              <Check size={10} weight="bold" /> Verified
-                            </span>
-                          </div>
+                          <h3 className="text-sm sm:text-base font-bold text-white">
+                            Settlement Bank Accounts
+                          </h3>
                           <p className="text-xs text-[#88837a] mt-0.5">
-                            Automated payouts arrive every Tuesday & Friday by
-                            10:00 AM WAT
+                            Manage payout accounts. Primary account receives automated payouts
+                            every Tuesday & Friday by 10:00 AM WAT
                           </p>
                         </div>
                       </div>
@@ -1375,48 +1463,178 @@ export default function DashboardSettings() {
                       <button
                         type="button"
                         onClick={() => {
-                          setTempBankName(bankName);
-                          setTempAccNumber(accountNumber);
+                          setEditingAccount(null);
+                          setTempBankName("");
+                          setTempAccNumber("");
+                          setTempAccountName("");
+                          setTempBankCode("");
+                          setTempAccountType("current");
                           setIsBankModalOpen(true);
                         }}
                         className="self-start sm:self-auto px-4 py-2 rounded-xl bg-gradient-to-r from-[#ffd35c] to-[#f6b91c] text-[#161100] font-bold text-xs shadow-md hover:brightness-110 active:scale-95 transition-all cursor-pointer flex items-center gap-1.5"
                       >
-                        <PencilSimple size={14} weight="bold" />
-                        <span>Update Bank Account</span>
+                        <Plus size={14} weight="bold" />
+                        <span>Add Bank Account</span>
                       </button>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 border-t border-[#231e15]">
-                      <div className="bg-[#15120d] p-3 rounded-xl border border-[#231e15]">
-                        <p className="text-[10px] text-[#88837a] uppercase font-bold tracking-wider">
-                          Bank Name
-                        </p>
-                        <p className="text-xs sm:text-sm font-bold text-white mt-1">
-                          {bankName}
+                    {isLoadingBankAccounts ? (
+                      <div className="space-y-3">
+                        {[...Array(3)].map((_, i) => (
+                          <div key={i} className="animate-pulse bg-[#15120d] p-4 rounded-xl border border-[#231e15]">
+                            <div className="h-4 bg-[#231e15] rounded w-3/4 mb-2" />
+                            <div className="h-3 bg-[#231e15] rounded w-1/2" />
+                          </div>
+                        ))}
+                      </div>
+                    ) : bankAccounts.length === 0 ? (
+                      <div className="text-center py-8 border-2 border-dashed border-[#231e15] rounded-xl">
+                        <Bank size={32} className="mx-auto text-[#88837a]/50 mb-3" weight="bold" />
+                        <p className="text-white font-medium">No bank accounts configured</p>
+                        <p className="text-xs text-[#88837a] mt-1">
+                          Add your first settlement account to receive payouts
                         </p>
                       </div>
-                      <div className="bg-[#15120d] p-3 rounded-xl border border-[#231e15]">
-                        <p className="text-[10px] text-[#88837a] uppercase font-bold tracking-wider">
-                          Account Number
-                        </p>
-                        <p className="text-xs sm:text-sm font-mono font-bold text-[#f6b91c] mt-1">
-                          {accountNumber}
-                        </p>
+                    ) : (
+                      <div className="space-y-3">
+                        {bankAccounts.map((account) => (
+                          <div
+                            key={account.id}
+                            className={`relative p-4 rounded-xl border transition-all ${account.is_primary
+                              ? "bg-gradient-to-r from-[#19150e] to-[#110f0c] border-[#f6b91c]/40 shadow-lg shadow-[#f6b91c]/10"
+                              : "bg-[#15120d] border-[#231e15] hover:border-[#f6b91c]/20"
+                              }`}
+                          >
+                            {/* Primary Badge */}
+                            {account.is_primary && (
+                              <span className="absolute -top-2 -right-2 sm:-top-3 sm:-right-3 bg-gradient-to-r from-[#ffd35c] to-[#f6b91c] text-[#161100] text-[9px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 shadow-md">
+                                <Star size={10} weight="bold" fill="currentColor" />
+                                Primary
+                              </span>
+                            )}
+
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                              <div className="flex items-center gap-3 min-w-0">
+                                <div className="w-10 h-10 rounded-xl bg-[#f6b91c]/20 text-[#f6b91c] flex items-center justify-center shrink-0">
+                                  <Bank size={20} weight="bold" />
+                                </div>
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-2 flex-wrap">
+                                    <p className="text-sm font-bold text-white truncate">
+                                      {account.bank_name}
+                                    </p>
+                                    {account.is_verified && (
+                                      <span className="text-[10px] font-bold text-[#10b981] bg-[#10b981]/15 border border-[#10b981]/30 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
+                                        <Check size={10} weight="bold" /> Verified
+                                      </span>
+                                    )}
+                                    {!account.is_verified && account.is_primary && (
+                                      <span className="text-[10px] font-bold text-[#f59e0b] bg-[#f59e0b]/15 border border-[#f59e0b]/30 px-2 py-0.5 rounded-full flex items-center gap-1 shrink-0">
+                                        <WarningOctagon size={10} weight="bold" /> Pending Verification
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-xs text-[#88837a] mt-0.5 truncate">
+                                    {account.account_name} • {account.account_type} • {account.currency}
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="flex items-center gap-2 shrink-0">
+                                {/* Account Number */}
+                                <div className="hidden sm:block bg-[#18150f] border border-[#2e271c] rounded-xl px-3 py-2 text-right min-w-[140px]">
+                                  <p className="text-[10px] text-[#88837a] uppercase font-bold tracking-wider">Account</p>
+                                  <p className="text-sm font-mono font-bold text-[#f6b91c] truncate">
+                                    {account.account_number}
+                                  </p>
+                                </div>
+
+                                {/* Actions */}
+                                <div className="flex items-center gap-1">
+                                  {!account.is_primary && (
+                                    <button
+                                      type="button"
+                                      onClick={async () => {
+                                        try {
+                                          await setPrimaryBankAccount(account.id);
+                                          const { accounts: updated } = await getBankAccounts();
+                                          setBankAccounts(updated ?? []);
+                                          showToast(`${account.bank_name} set as primary account`);
+                                        } catch (error) {
+                                          console.error("Failed to set primary:", error);
+                                          showToast("Failed to set as primary");
+                                        }
+                                      }}
+                                      className="p-2 rounded-xl bg-[#18150f] border border-[#2e271c] hover:border-[#f6b91c]/40 hover:bg-[#f6b91c]/10 text-[#f6b91c] transition-all cursor-pointer"
+                                      title="Set as primary"
+                                    >
+                                      <Star size={16} weight="bold" />
+                                    </button>
+                                  )}
+
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setEditingAccount(account);
+                                      setTempBankName(account.bank_name);
+                                      setTempAccNumber(account.account_number);
+                                      setTempAccountName(account.account_name);
+                                      setTempBankCode(account.bank_code);
+                                      setTempAccountType(account.account_type);
+                                      // Pre-fill bank search
+                                      const bank = NIGERIAN_BANKS.find(b => b.code === account.bank_code);
+                                      if (bank) {
+                                        setBankSearchQuery(bank.name);
+                                      }
+                                      setIsBankModalOpen(true);
+                                    }}
+                                    className="p-2 rounded-xl bg-[#18150f] border border-[#2e271c] hover:border-[#88837a]/40 hover:bg-[#88837a]/10 text-[#88837a] transition-all cursor-pointer"
+                                    title="Edit account"
+                                  >
+                                    <PencilSimple size={16} weight="bold" />
+                                  </button>
+
+                                  {(bankAccounts.length > 1 || !account.is_primary) && (
+                                    <button
+                                      type="button"
+                                      onClick={async () => {
+                                        if (window.confirm(`Delete ${account.bank_name} ending in ${account.account_number.slice(-4)}?`)) {
+                                          try {
+                                            await deleteBankAccount(account.id);
+                                            const { accounts: updated } = await getBankAccounts();
+                                            setBankAccounts(updated ?? []);
+                                            showToast("Bank account deleted");
+                                          } catch (error) {
+                                            console.error("Failed to delete:", error);
+                                            showToast("Failed to delete account");
+                                          }
+                                        }
+                                      }}
+                                      className="p-2 rounded-xl bg-[#18150f] border border-[#2e271c] hover:border-[#ef4444]/40 hover:bg-[#ef4444]/10 text-[#ef4444] transition-all cursor-pointer"
+                                      title="Delete account"
+                                    >
+                                      <Trash size={16} weight="bold" />
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Full account number on mobile */}
+                            <div className="sm:hidden mt-3 pt-3 border-t border-[#231e15] flex items-center justify-between">
+                              <div>
+                                <p className="text-[10px] text-[#88837a] uppercase font-bold tracking-wider">Account Number</p>
+                                <p className="text-sm font-mono font-bold text-[#f6b91c]">{account.account_number}</p>
+                              </div>
+                              <div>
+                                <p className="text-[10px] text-[#88837a] uppercase font-bold tracking-wider">Bank Code</p>
+                                <p className="text-sm font-mono font-bold text-white">{account.bank_code || "N/A"}</p>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
                       </div>
-                      <div className="bg-[#15120d] p-3 rounded-xl border border-[#231e15]">
-                        <div className="flex items-center justify-between">
-                          <p className="text-[10px] text-[#88837a] uppercase font-bold tracking-wider">
-                            Account Name
-                          </p>
-                          <span className="text-[9px] text-[#22c55e] font-semibold bg-[#22c55e]/10 px-1.5 py-0.2 rounded">
-                            Auto-verified
-                          </span>
-                        </div>
-                        <p className="text-xs sm:text-sm font-bold text-white mt-1 truncate">
-                          {accountName}
-                        </p>
-                      </div>
-                    </div>
+                    )}
                   </div>
 
                   {/* Integrated Payment Gateways - Wrapped with Coming Soon */}
@@ -1964,7 +2182,7 @@ export default function DashboardSettings() {
         </div>
       </main>
 
-      {/* ─── Password Modal ─── */}
+      {/* ─── Password Reset Modal ─── */}
       {isPasswordModalOpen && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in">
           <div className="w-full max-w-md bg-[#110f0c] border border-[#231e15] rounded-3xl p-6 shadow-2xl relative space-y-4">
@@ -1977,66 +2195,114 @@ export default function DashboardSettings() {
               </div>
               <button
                 type="button"
-                onClick={() => setIsPasswordModalOpen(false)}
+                onClick={() => {
+                  setIsPasswordModalOpen(false);
+                  setResetEmailSent(false);
+                }}
                 className="text-[#88837a] hover:text-white p-1 rounded-lg hover:bg-[#1a1610]"
               >
                 <X size={18} weight="bold" />
               </button>
             </div>
 
-            <div className="space-y-3 text-xs">
-              <div>
-                <label className="block text-[#b0aaa0] font-semibold mb-1">
-                  Current Password
-                </label>
-                <input
-                  type="password"
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  placeholder="Enter current password"
-                  className="w-full bg-[#18150f] border border-[#2e271c] focus:border-[#f6b91c]/60 rounded-xl px-3 py-2 text-white outline-none"
-                />
-              </div>
+            {!resetEmailSent ? (
+              <>
+                <div className="space-y-3">
+                  <p className="text-sm text-[#b0aaa0] leading-relaxed">
+                    We'll send a password reset link to your verified email
+                    address. Click the link in the email to set a new password.
+                  </p>
+                  <div className="bg-[#18150f] border border-[#2e271c] rounded-xl px-3 py-2.5">
+                    <p className="text-xs text-[#88837a] mb-0.5">Sending to</p>
+                    <p className="text-sm font-semibold text-white truncate">
+                      {email || loadedProfile.authEmail}
+                    </p>
+                  </div>
+                </div>
 
-              <div>
-                <label className="block text-[#b0aaa0] font-semibold mb-1">
-                  New Password
-                </label>
-                <input
-                  type="password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Enter new strong password"
-                  className="w-full bg-[#18150f] border border-[#2e271c] focus:border-[#f6b91c]/60 rounded-xl px-3 py-2 text-white outline-none"
-                />
-              </div>
-            </div>
+                <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#1c1811]">
+                  <button
+                    type="button"
+                    onClick={() => setIsPasswordModalOpen(false)}
+                    className="px-4 py-2 text-xs font-semibold text-[#88837a] hover:text-white cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const targetEmail = email || loadedProfile.authEmail;
+                      if (!targetEmail) {
+                        showToast("No email address found. Please update your email first.");
+                        return;
+                      }
+                      setIsSendingResetEmail(true);
+                      if (!supabase) { showToast("Supabase not configured"); setIsSendingResetEmail(false); return; }
+                      const { error } = await supabase.auth.resetPasswordForEmail(
+                        targetEmail,
+                        { redirectTo: `${window.location.origin}/reset-password` }
+                      );
+                      setIsSendingResetEmail(false);
+                      if (error) {
+                        showToast(`Failed to send email: ${error.message}`);
+                      } else {
+                        setResetEmailSent(true);
+                      }
+                    }}
+                    disabled={isSendingResetEmail}
+                    className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd35c] to-[#f6b91c] text-[#161100] font-bold text-xs shadow-md cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                  >
+                    {isSendingResetEmail ? (
+                      <>
+                        <span className="w-3.5 h-3.5 border-2 border-[#161100]/40 border-t-[#161100] rounded-full animate-spin" />
+                        Sending...
+                      </>
+                    ) : (
+                      "Send Reset Link"
+                    )}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex flex-col items-center text-center py-4 space-y-3">
+                  <div className="w-14 h-14 rounded-full bg-[#f6b91c]/15 flex items-center justify-center">
+                    <EnvelopeSimple
+                      size={28}
+                      className="text-[#f6b91c]"
+                      weight="fill"
+                    />
+                  </div>
+                  <h4 className="text-base font-bold text-white">
+                    Check your email
+                  </h4>
+                  <p className="text-sm text-[#88837a] leading-relaxed">
+                    We sent a password reset link to{" "}
+                    <span className="text-white font-semibold">
+                      {email || loadedProfile.authEmail}
+                    </span>
+                    . Click the link to set a new password. The link expires in
+                    1 hour.
+                  </p>
+                </div>
 
-            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#1c1811]">
-              <button
-                type="button"
-                onClick={() => setIsPasswordModalOpen(false)}
-                className="px-4 py-2 text-xs font-semibold text-[#88837a] hover:text-white cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsPasswordModalOpen(false);
-                  setCurrentPassword("");
-                  setNewPassword("");
-                  showToast("Password updated successfully!");
-                }}
-                className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd35c] to-[#f6b91c] text-[#161100] font-bold text-xs shadow-md cursor-pointer"
-              >
-                Update Password
-              </button>
-            </div>
+                <div className="flex items-center justify-center pt-2 border-t border-[#1c1811]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsPasswordModalOpen(false);
+                      setResetEmailSent(false);
+                    }}
+                    className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#ffd35c] to-[#f6b91c] text-[#161100] font-bold text-xs shadow-md cursor-pointer"
+                  >
+                    Got it
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
-      )
-      }
+      )}
 
       {/* ─── Team Invite Modal ─── */}
       {
@@ -2122,7 +2388,7 @@ export default function DashboardSettings() {
         )
       }
 
-      {/* ─── Settlement Bank Modal (Only Bank & Number; Name Auto-Generated) ─── */}
+      {/* ─── Settlement Bank Modal (Add/Edit Bank Account) ─── */}
       {
         isBankModalOpen && (
           <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in">
@@ -2131,12 +2397,23 @@ export default function DashboardSettings() {
                 <div className="flex items-center gap-2">
                   <Bank size={18} className="text-[#f6b91c]" weight="bold" />
                   <h3 className="text-base font-bold text-white">
-                    Update Settlement Account
+                    {editingAccount ? "Edit Bank Account" : "Add Bank Account"}
                   </h3>
                 </div>
                 <button
                   type="button"
-                  onClick={() => setIsBankModalOpen(false)}
+                  onClick={() => {
+                    setIsBankModalOpen(false);
+                    setEditingAccount(null);
+                    setTempBankName("");
+                    setTempAccNumber("");
+                    setTempAccountName("");
+                    setTempBankCode("");
+                    setTempAccountType("current");
+                    setShowBankSearch(false);
+                    setBankSearchQuery("");
+                    setVerificationResult(null);
+                  }}
                   className="text-[#88837a] hover:text-white p-1 rounded-lg hover:bg-[#1a1610] cursor-pointer"
                 >
                   <X size={18} weight="bold" />
@@ -2144,56 +2421,105 @@ export default function DashboardSettings() {
               </div>
 
               <p className="text-xs text-[#88837a] leading-relaxed">
-                Select your bank and enter your 10-digit NUBAN. Studio Index will
-                automatically verify your business name.
+                {editingAccount
+                  ? "Update your bank account details."
+                  : "Add a new settlement bank account for payouts. Search for your bank, then verify account number to auto-fetch the registered name."}
               </p>
 
               <div className="space-y-3.5 text-xs">
-                {/* Space 1: Bank Selection */}
+                {/* Space 1: Bank Selection with Search */}
                 <div>
                   <label className="block text-[#b0aaa0] font-semibold mb-1.5">
                     Select Bank
                   </label>
                   <div className="relative">
-                    <select
-                      value={tempBankName}
-                      onChange={(e) => setTempBankName(e.target.value)}
-                      className="w-full appearance-none bg-[#18150f] border border-[#2e271c] hover:border-[#f6b91c]/40 text-white rounded-xl px-3.5 py-2.5 text-xs outline-none cursor-pointer pr-10 focus:border-[#f6b91c]/60"
-                    >
-                      <option value="Guaranty Trust Bank (GTBank)">
-                        Guaranty Trust Bank (GTBank)
-                      </option>
-                      <option value="Access Bank">Access Bank</option>
-                      <option value="Zenith Bank">Zenith Bank</option>
-                      <option value="First Bank of Nigeria">
-                        First Bank of Nigeria
-                      </option>
-                      <option value="United Bank for Africa (UBA)">
-                        United Bank for Africa (UBA)
-                      </option>
-                      <option value="Kuda Microfinance Bank">
-                        Kuda Microfinance Bank
-                      </option>
-                      <option value="Moniepoint Microfinance Bank">
-                        Moniepoint Microfinance Bank
-                      </option>
-                      <option value="OPay Digital Services">
-                        OPay Digital Services
-                      </option>
-                      <option value="Sterling Bank">Sterling Bank</option>
-                      <option value="Providus Bank">Providus Bank</option>
-                    </select>
-                    <CaretDown
-                      size={14}
+                    <input
+                      type="text"
+                      value={bankSearchQuery}
+                      onChange={(e) => setBankSearchQuery(e.target.value)}
+                      onFocus={() => setShowBankSearch(true)}
+                      onClick={() => setShowBankSearch(true)}
+                      placeholder="Search banks (e.g. GTBank, Access, OPay...)"
+                      className="w-full bg-[#18150f] border border-[#2e271c] focus:border-[#f6b91c]/60 rounded-xl px-3.5 py-2.5 text-white text-xs outline-none placeholder:text-[#524d42] pr-10"
+                    />
+                    <MagnifyingGlass
+                      size={16}
                       className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#88837a] pointer-events-none"
                     />
                   </div>
+
+                  {/* Bank Search Results Dropdown */}
+                  {showBankSearch && bankSearchQuery && (
+                    <div className="absolute z-20 w-full mt-1 bg-[#18150f] border border-[#2e271c] rounded-xl max-h-60 overflow-y-auto shadow-xl">
+                      {searchBanks(bankSearchQuery).map((bank) => (
+                        <button
+                          key={bank.code}
+                          type="button"
+                          onClick={() => {
+                            setTempBankName(bank.name);
+                            setTempBankCode(bank.code);
+                            setShowBankSearch(false);
+                            setBankSearchQuery(bank.name);
+                            setVerificationResult(null);
+                          }}
+                          className="w-full text-left px-3.5 py-2.5 hover:bg-[#f6b91c]/10 hover:border-l-2 hover:border-[#f6b91c] transition-colors flex items-center justify-between border-b border-[#231e15] last:border-b-0"
+                        >
+                          <span className="text-white text-xs font-medium">{bank.name}</span>
+                          <span className="text-[10px] text-[#88837a] bg-[#231e15] px-2 py-0.5 rounded font-mono">{bank.code}</span>
+                        </button>
+                      ))}
+                      {searchBanks(bankSearchQuery).length === 0 && (
+                        <div className="px-3.5 py-2.5 text-center text-[#88837a] text-xs">
+                          No banks found. Try "GTBank", "Access", "Zenith", "UBA", "First Bank", "Kuda", "Moniepoint", "OPay", "Sterling", "Providus"
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Quick pick popular banks */}
+                  {!showBankSearch && bankSearchQuery === "" && (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-2">
+                      {NIGERIAN_BANKS.filter(b => b.popular).map((bank) => (
+                        <button
+                          key={bank.code}
+                          type="button"
+                          onClick={() => {
+                            setTempBankName(bank.name);
+                            setTempBankCode(bank.code);
+                            setVerificationResult(null);
+                          }}
+                          className="p-2.5 rounded-xl bg-[#18150f] border border-[#2e271c] hover:border-[#f6b91c]/40 hover:bg-[#f6b91c]/10 transition-all text-left"
+                        >
+                          <span className="text-white text-[11px] font-medium truncate block">{bank.name}</span>
+                          <span className="text-[9px] text-[#88837a] font-mono">{bank.code}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
-                {/* Space 2: Account Number (10 digits only) */}
+                {/* Space 2: Bank Code (Auto-filled, editable) */}
                 <div>
                   <label className="block text-[#b0aaa0] font-semibold mb-1.5">
-                    Account Number (10 digits)
+                    Bank Code (Auto-filled from selection)
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={3}
+                    value={tempBankCode}
+                    onChange={(e) => {
+                      const val = e.target.value.replace(/\D/g, "").slice(0, 3);
+                      setTempBankCode(val);
+                    }}
+                    placeholder="e.g. 058"
+                    className="w-full bg-[#18150f] border border-[#2e271c] focus:border-[#f6b91c]/60 rounded-xl px-3.5 py-2.5 text-white font-mono tracking-wider text-sm outline-none placeholder:text-[#524d42]"
+                  />
+                </div>
+
+                {/* Space 3: Account Number (10 digits) + Verify Button */}
+                <div>
+                  <label className="block text-[#b0aaa0] font-semibold mb-1.5">
+                    Account Number (10 digits NUBAN)
                   </label>
                   <div className="relative">
                     <input
@@ -2203,73 +2529,188 @@ export default function DashboardSettings() {
                       onChange={(e) => {
                         const val = e.target.value.replace(/\D/g, "");
                         setTempAccNumber(val);
+                        // Clear verification when account number changes
+                        if (verificationResult) setVerificationResult(null);
+                      }}
+                      onBlur={() => {
+                        // Auto-verify when user leaves field with 10 digits
+                        if (tempAccNumber.length === 10 && tempBankCode && !verificationResult) {
+                          handleVerifyAccount();
+                        }
                       }}
                       placeholder="e.g. 0123456789"
-                      className="w-full bg-[#18150f] border border-[#2e271c] focus:border-[#f6b91c]/60 rounded-xl px-3.5 py-2.5 text-white font-mono tracking-wider text-sm outline-none placeholder:text-[#524d42]"
+                      className="w-full bg-[#18150f] border border-[#2e271c] focus:border-[#f6b91c]/60 rounded-xl px-3.5 py-2.5 text-white font-mono tracking-wider text-sm outline-none placeholder:text-[#524d42] pr-28"
                     />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-[#716b5e] font-mono select-none">
+                    <span className="absolute right-24 top-1/2 -translate-y-1/2 text-[10px] text-[#716b5e] font-mono select-none">
                       {tempAccNumber.length}/10
                     </span>
+                    {/* Verify Button */}
+                    <button
+                      type="button"
+                      disabled={tempAccNumber.length !== 10 || !tempBankCode || isVerifyingAccount}
+                      onClick={handleVerifyAccount}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-lg text-[10px] font-bold transition-all flex items-center gap-1
+                        {tempAccNumber.length === 10 && tempBankCode && !isVerifyingAccount
+                          ? 'bg-[#f6b91c] text-[#161100] hover:brightness-110'
+                          : 'bg-[#252016] text-[#7a7263] cursor-not-allowed'}"
+                    >
+                      {isVerifyingAccount ? (
+                        <>
+                          <div className="w-4 h-4 border-2 border-[#161100]/30 border-t-[#161100] rounded-full animate-spin" />
+                          Checking...
+                        </>
+                      ) : (
+                        <>
+                          <ShieldCheckIcon size={12} weight="bold" />
+                          Verify
+                        </>
+                      )}
+                    </button>
                   </div>
                 </div>
 
-                {/* Auto-generated / Resolved Account Name */}
-                {tempAccNumber.length === 10 ? (
-                  <div className="p-3.5 rounded-xl bg-[#142318] border border-[#22c55e]/30 flex items-center justify-between gap-3 animate-in fade-in">
+                {/* Verification Result */}
+                {verificationResult && (
+                  <div className={`p-3.5 rounded-xl flex items-center justify-between gap-3 animate-in fade-in ${verificationResult.success
+                    ? 'bg-[#142318] border border-[#22c55e]/30'
+                    : 'bg-[#231418] border border-[#ef4444]/30'
+                    }`}>
                     <div>
-                      <p className="text-[10px] text-[#22c55e] font-bold uppercase tracking-wider">
-                        Auto-resolved Account Name
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#88837a]">
+                        Verification Result
                       </p>
-                      <p className="text-xs sm:text-sm font-bold text-white mt-0.5 truncate">
-                        {(businessName || "TOMI STORE").toUpperCase()} VENTURES
-                        LTD
+                      <p className={`text-xs sm:text-sm font-bold mt-0.5 truncate ${verificationResult.success ? 'text-white' : 'text-[#ef4444]'
+                        }`}>
+                        {verificationResult.success ? verificationResult.accountName : 'Verification failed'}
                       </p>
-                      <p className="text-[10px] text-[#86efac] mt-0.5">
-                        Verified with {tempBankName.split(" ")[0]}
-                      </p>
+                      {verificationResult.success && (
+                        <p className="text-[10px] text-[#86efac] mt-0.5">
+                          Verified via NIBSS • Tap to use this name
+                        </p>
+                      )}
                     </div>
-                    <span className="shrink-0 flex items-center gap-1 text-[10px] font-bold text-[#22c55e] bg-[#22c55e]/15 px-2 py-1 rounded-lg border border-[#22c55e]/30">
-                      <CheckCircle size={14} weight="fill" />
-                      Verified
-                    </span>
-                  </div>
-                ) : (
-                  <div className="p-3 rounded-xl bg-[#16130e] border border-[#231e15] text-[#88837a] flex items-center gap-2">
-                    <div className="w-2 h-2 rounded-full bg-[#f6b91c]/40 animate-pulse" />
-                    <p className="text-[11px]">
-                      Enter 10 digits to automatically resolve registered merchant
-                      name.
-                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setTempAccountName(verificationResult.accountName)}
+                      disabled={!verificationResult.success}
+                      className={`shrink-0 px-3 py-1.5 rounded-lg text-[10px] font-bold transition-all ${verificationResult.success
+                        ? 'bg-[#22c55e]/20 text-[#22c55e] border border-[#22c55e]/30 hover:bg-[#22c55e]/30'
+                        : 'bg-[#ef4444]/20 text-[#ef4444] border border-[#ef4444]/30 cursor-not-allowed'
+                        }`}
+                    >
+                      {verificationResult.success ? 'Use Name' : 'Failed'}
+                    </button>
                   </div>
                 )}
+
+                {/* Space 4: Account Name (auto-filled from verification or manual) */}
+                <div>
+                  <label className="block text-[#b0aaa0] font-semibold mb-1.5">
+                    Account Name {verificationResult?.success && <span className="text-[10px] text-[#22c55e] font-normal">(Auto-verified)</span>}
+                  </label>
+                  <input
+                    type="text"
+                    value={tempAccountName}
+                    onChange={(e) => setTempAccountName(e.target.value)}
+                    placeholder="e.g. TOMI STORE VENTURES LTD"
+                    className="w-full bg-[#18150f] border border-[#2e271c] focus:border-[#f6b91c]/60 rounded-xl px-3.5 py-2.5 text-white text-sm outline-none placeholder:text-[#524d42]"
+                  />
+                </div>
+
+                {/* Space 5: Account Type */}
+                <div>
+                  <label className="block text-[#b0aaa0] font-semibold mb-1.5">
+                    Account Type
+                  </label>
+                  <div className="relative">
+                    <select
+                      value={tempAccountType}
+                      onChange={(e) =>
+                        setTempAccountType(e.target.value as "current" | "savings")
+                      }
+                      className="w-full appearance-none bg-[#18150f] border border-[#2e271c] hover:border-[#f6b91c]/40 text-white rounded-xl px-3.5 py-2.5 text-xs outline-none cursor-pointer pr-10 focus:border-[#f6b91c]/60"
+                    >
+                      <option value="current">Current</option>
+                      <option value="savings">Savings</option>
+                    </select>
+                    <CaretDown
+                      size={14}
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#88837a] pointer-events-none"
+                    />
+                  </div>
+                </div>
               </div>
 
               <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[#1c1811]">
                 <button
                   type="button"
-                  onClick={() => setIsBankModalOpen(false)}
+                  onClick={() => {
+                    setIsBankModalOpen(false);
+                    setEditingAccount(null);
+                    setTempBankName("");
+                    setTempAccNumber("");
+                    setTempAccountName("");
+                    setTempBankCode("");
+                    setTempAccountType("current");
+                    setShowBankSearch(false);
+                    setBankSearchQuery("");
+                    setVerificationResult(null);
+                  }}
                   className="px-4 py-2 text-xs font-semibold text-[#88837a] hover:text-white cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
-                  disabled={tempAccNumber.length !== 10}
-                  onClick={() => {
-                    setBankName(tempBankName);
-                    setAccountNumber(tempAccNumber);
-                    setAccountName(
-                      `${(businessName || "TOMI STORE").toUpperCase()} VENTURES LTD`,
-                    );
-                    setIsBankModalOpen(false);
-                    showToast("Settlement account updated successfully!");
+                  disabled={tempAccNumber.length !== 10 || tempBankName === "" || tempAccountName === "" || tempBankCode === "" || isSavingBankAccount}
+                  onClick={async () => {
+                    setIsSavingBankAccount(true);
+                    try {
+                      await upsertBankAccount({
+                        bank_name: tempBankName,
+                        account_number: tempAccNumber,
+                        account_name: tempAccountName,
+                        bank_code: tempBankCode,
+                        account_type: tempAccountType,
+                        is_primary: editingAccount?.is_primary ?? false,
+                      });
+                      const { accounts: updated } = await getBankAccounts();
+                      setBankAccounts(updated ?? []);
+                      showToast(
+                        editingAccount
+                          ? "Bank account updated successfully!"
+                          : "Bank account added successfully!",
+                      );
+                      setIsBankModalOpen(false);
+                      setEditingAccount(null);
+                      setTempBankName("");
+                      setTempAccNumber("");
+                      setTempAccountName("");
+                      setTempBankCode("");
+                      setTempAccountType("current");
+                      setShowBankSearch(false);
+                      setBankSearchQuery("");
+                      setVerificationResult(null);
+                    } catch (error) {
+                      console.error("Failed to save bank account:", error);
+                      showToast("Failed to save bank account");
+                    } finally {
+                      setIsSavingBankAccount(false);
+                    }
                   }}
-                  className={`px-5 py-2 rounded-xl text-xs font-bold transition-all shadow-md ${tempAccNumber.length === 10
+                  className={`px-5 py-2 rounded-xl text-xs font-bold transition-all shadow-md ${tempAccNumber.length === 10 && tempBankName !== "" && tempAccountName !== "" && tempBankCode !== ""
                     ? "bg-gradient-to-r from-[#ffd35c] to-[#f6b91c] text-[#161100] hover:brightness-110 cursor-pointer active:scale-95"
                     : "bg-[#252016] text-[#7a7263] cursor-not-allowed border border-[#3a3224]"
                     }`}
                 >
-                  Save Bank Details
+                  {isSavingBankAccount ? (
+                    <>
+                      <div className="w-4 h-4 border-2 border-[#161100]/30 border-t-[#161100] rounded-full animate-spin mr-1.5" />
+                      Saving...
+                    </>
+                  ) : (
+                    editingAccount ? "Save Changes" : "Add Account"
+                  )}
                 </button>
               </div>
             </div>

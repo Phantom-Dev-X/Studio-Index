@@ -87,10 +87,12 @@ export function SideNavbar({
   const [internalIsOpen, setInternalIsOpen] = useState(false);
   const [sellerInfo, setSellerInfo] = useState<{
     storeName: string;
+    businessName: string;
     username: string;
     avatarUrl: string | null;
   }>({
     storeName: "My Store",
+    businessName: "",
     username: "",
     avatarUrl: null,
   });
@@ -107,7 +109,8 @@ export function SideNavbar({
       const detail = (e as CustomEvent<Partial<SellerProfileData>>).detail;
       if (!detail) return;
       setSellerInfo((prev) => ({
-        storeName: detail.store_name ?? detail.full_name ?? prev.storeName,
+        storeName: detail.store_name ?? prev.storeName,
+        businessName: detail.business_name ?? prev.businessName,
         username: detail.username ?? prev.username,
         avatarUrl:
           detail.avatar_url !== undefined ? detail.avatar_url : prev.avatarUrl,
@@ -294,7 +297,7 @@ export function SideNavbar({
             </div>
             <div className="min-w-0 flex-1">
               <b className="flex items-center gap-1.5 text-xs lg:text-sm xl:text-base font-semibold truncate text-white">
-                <span className="truncate">{sellerInfo.storeName}</span>
+                <span className="truncate">{sellerInfo.businessName || sellerInfo.storeName}</span>
                 <CrownIcon
                   size={14}
                   weight="fill"

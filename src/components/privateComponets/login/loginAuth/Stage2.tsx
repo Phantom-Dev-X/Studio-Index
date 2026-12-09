@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import ErrorModal from "../ErrorModal";
 import Spinner from "../Spinner";
 import supabase from "../../../../lib/supabase";
+import { Eye, EyeSlash } from "@phosphor-icons/react";
 
 interface Stage2Props {
     hasPasswordError: boolean;
@@ -38,6 +39,7 @@ export default function Stage2({
         description: "",
     });
     const [isLoading, setIsLoading] = useState<boolean>(false);
+    const [showPassword, setShowPassword] = useState<boolean>(false);
 
     const handleSignIn = async () => {
         const trimmedEmail =
@@ -122,7 +124,7 @@ export default function Stage2({
                 <div className="relative">
                     <input
                         id="password"
-                        type="password"
+                        type={showPassword ? "text" : "password"}
                         value={passwordValue}
                         onChange={(e) => {
                             setPasswordValue(e.target.value);
@@ -133,8 +135,22 @@ export default function Stage2({
                         }}
                         placeholder="Your password"
                         autoComplete="current-password"
-                        className="w-full bg-transparent border-0 border-b border-white/[0.16] py-2.5 text-lg text-white placeholder-[#5c5c5c] focus:outline-none focus:border-[#f5b82e] transition-colors"
+                        className="w-full bg-transparent border-0 border-b border-white/[0.16] py-2.5 text-lg text-white placeholder-[#5c5c5c] focus:outline-none focus:border-[#f5b82e] transition-colors pr-10"
                     />
+
+                    {/* Eye toggle button */}
+                    <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9a9a9a] hover:text-white transition-colors cursor-pointer"
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                    >
+                        {showPassword ? (
+                            <EyeSlash size={20} weight="regular" />
+                        ) : (
+                            <Eye size={20} weight="regular" />
+                        )}
+                    </button>
 
                     {/* Red error underline indicator */}
                     <div

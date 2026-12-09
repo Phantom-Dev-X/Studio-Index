@@ -1,13 +1,13 @@
 import { BagIcon } from "@phosphor-icons/react/dist/ssr";
-import userPic from "../../../assets/products/chioma-avatar.jpg"
 import { WhatsappLogoIcon } from "@phosphor-icons/react";
+import { supabaseProductImageUrl } from "../../../utils/supabaseImage";
 import { supabaseFunctions } from "../../../services/storefront/storeService";
 import { useEffect, useState } from "react";
 import { formatMoney } from "../../../utils/formatCurrency";
 
 
 export function SellersInfo({ username, setIsBagOpen, count }: { username?: string, setIsBagOpen?: (val: boolean) => void, count?: number }) {
-    let [profilePic] = useState(userPic);
+    let [profilePic] = useState(supabaseProductImageUrl('sellers/chioma_glam-chioma-avatar.jpg'));
     let [total, setTotal] = useState(0)
     let [SellersInfo, setSellersInfo] = useState<any>(null)
     function computeCartTotal() {
@@ -39,7 +39,7 @@ export function SellersInfo({ username, setIsBagOpen, count }: { username?: stri
         };
     }, [username]);
     const infoData = SellersInfo || {
-        avatar_url: profilePic || "/src/assets/products/amaka-avatar.jpg",
+        avatar_url: profilePic || supabaseProductImageUrl('sellers/amaka_wears-amaka-avatar.jpg'),
         bio: "Luxury Ankara prints, ready-to-wear dresses & custom fittings in Lagos.",
         business_tags: ['Womenswear', 'Luxury Thrifts', 'Ready-to-Wear'],
         created_at: "2026-10-27T19:29:22.084802+00:00",
@@ -294,31 +294,31 @@ export function SellersInfo({ username, setIsBagOpen, count }: { username?: stri
     }
 
     return (
-            <div
-                className="flex flex-col items-center sm:max-w-[900px] md:max-w-[980px] relative rounded-4xl w-full mb-10"
-                style={{
-                    border: "1px solid rgba(255,255,255,0.08)",
-                    background: "rgba(18, 18, 20, 0.78)",
-                }}
-            >
-                <div className="h-px w-[60%] absolute top-0 inset-x-0 mx-auto pointer-events-none" style={{
-                    background: "linear-gradient(to right, rgba(255, 255, 255, 0.05) 0%, #fbbe248c 30%, #fbbe248c 60%, rgba(255, 255, 255, 0.05) 100%)"
-                }}></div>
-                <div className="flex sm:pt-5 sm:items-center flex-col sm:flex-row sm:flex-wrap w-[90%] sm:w-[97%] items-center">
-                    <Image />
-                    <div className="flex sm:flex-1 flex-col items-center sm:flex-row">
-                        <div className="sm:w-[60%] sm:mx-4 sm:max-w-[250px]">
-                            <StoreName />
-                            <Username />
-                            <Description />
-                            <div className="flex sm:flex-col flex-wrap justify-center w-full"><Pills /></div>
+        <div
+            className="flex flex-col items-center sm:max-w-[900px] md:max-w-[980px] relative rounded-4xl w-full mb-10"
+            style={{
+                border: "1px solid rgba(255,255,255,0.08)",
+                background: "rgba(18, 18, 20, 0.78)",
+            }}
+        >
+            <div className="h-px w-[60%] absolute top-0 inset-x-0 mx-auto pointer-events-none" style={{
+                background: "linear-gradient(to right, rgba(255, 255, 255, 0.05) 0%, #fbbe248c 30%, #fbbe248c 60%, rgba(255, 255, 255, 0.05) 100%)"
+            }}></div>
+            <div className="flex sm:pt-5 sm:items-center flex-col sm:flex-row sm:flex-wrap w-[90%] sm:w-[97%] items-center">
+                <Image />
+                <div className="flex sm:flex-1 flex-col items-center sm:flex-row">
+                    <div className="sm:w-[60%] sm:mx-4 sm:max-w-[250px]">
+                        <StoreName />
+                        <Username />
+                        <Description />
+                        <div className="flex sm:flex-col flex-wrap justify-center w-full"><Pills /></div>
 
-                        </div>
-                        <Bag />
                     </div>
-
+                    <Bag />
                 </div>
+
             </div>
+        </div>
     )
 }
 
