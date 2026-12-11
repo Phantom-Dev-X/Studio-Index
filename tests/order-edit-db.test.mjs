@@ -27,7 +27,7 @@ END $$;
 CREATE TRIGGER on_order_paid BEFORE UPDATE OF payment_status ON public.orders
  FOR EACH ROW WHEN (OLD.payment_status IS DISTINCT FROM NEW.payment_status AND (OLD.payment_status='paid' OR NEW.payment_status='paid')) EXECUTE FUNCTION public.test_paid();
 `);
-await db.exec(await readFile(new URL('../supabase/migrations/202612090001_fix_order_editing.sql', import.meta.url), 'utf8'));
+await db.exec(await readFile(new URL('../supabase/migrations/20261211134847_fix_order_editing.sql', import.meta.url), 'utf8'));
 await db.exec("CREATE TRIGGER trigger_protect_order_status BEFORE UPDATE ON public.orders FOR EACH ROW EXECUTE FUNCTION public.protect_order_status()");
 const owner = '11111111-1111-1111-1111-111111111111';
 const other = '22222222-2222-2222-2222-222222222222';
