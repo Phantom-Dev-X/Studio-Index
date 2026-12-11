@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import { changedOrderFields, toDatabaseOrderUpdate } from "../src/services/dashboard/dashboardOrders/orderEdit";
+const original = { paymentStatus: "Pending", orderStatus: "Pending", deliveryAddress: "", deliveryFee: null } as const;
+assert.deepEqual(changedOrderFields(original, original), {});
+assert.deepEqual(toDatabaseOrderUpdate(changedOrderFields(original, { ...original, paymentStatus: "Paid" })), { payment_status: "paid" });
+assert.deepEqual(toDatabaseOrderUpdate(changedOrderFields(original, { ...original, orderStatus: "Shipped", deliveryFee: 200, deliveryAddress: "  Lagos  " })), { order_status: "shipped", delivery_fee: 200, delivery_address: "Lagos" });
+assert.throws(() => toDatabaseOrderUpdate({ payment_status: "Refunded" }), /does not issue a refund/);
+assert.throws(() => toDatabaseOrderUpdate({ delivery_fee: Infinity }), /non-negative/);
+assert.throws(() => toDatabaseOrderUpdate({ delivery_fee: -1 }), /non-negative/);
+assert.deepEqual(toDatabaseOrderUpdate({ delivery_fee: null }), { delivery_fee: null });
+console.log("Order edit app tests passed.");

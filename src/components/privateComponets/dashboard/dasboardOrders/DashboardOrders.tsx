@@ -22,9 +22,8 @@ import {
 } from "@phosphor-icons/react";
 import { GetOrders, GetOrdersByDeliveryFeeStatus } from "../../../../services/dashboard/dashboardOrders/GetOrders";
 import type { SupabaseOrderRow } from "../../../../services/dashboard/dashboardOrders/GetOrders";
-import { DeleteOrder } from "../../../../services/dashboard/dashboardOrders/UpdateOrder";
+import { DeleteOrder, UpdateOrder } from "../../../../services/dashboard/dashboardOrders/UpdateOrder";
 import { EditOrderModal } from "./EditOrderModal";
-import supabase from "../../../../lib/supabase";
 
 /* ─── Interfaces ─── */
 type OrderStatus = "Pending" | "Processing" | "Shipped" | "Delivered" | "Cancelled";
@@ -306,7 +305,7 @@ function OrderDetailsView({
         </span>
         <div className="flex items-start gap-2 text-xs text-white">
           <MapPin size={15} className="text-[#f6b91c] shrink-0 mt-0.5" />
-          <p className="leading-relaxed">{order.deliveryAddress}</p>
+          <p className="leading-relaxed">{order.deliveryAddress || "No delivery address provided"}</p>
         </div>
       </div>
 
@@ -440,6 +439,7 @@ function normalizePaymentStatus(raw?: string | null): PaymentStatus {
 
 function normalizeOrderStatus(raw?: string | null, paymentStatus?: PaymentStatus): OrderStatus {
   const value = (raw || "").trim().toLowerCase();
+  if (value === "pending") return "Pending";
   if (value === "processing") return "Processing";
   if (value === "shipped") return "Shipped";
   if (value === "delivered" || value === "completed") return "Delivered";
@@ -512,7 +512,7 @@ function mapSupabaseOrderToOrderItem(
     paymentStatus,
     paymentMethod: row.payment_method || `${paymentStatus} · Online`,
     orderStatus,
-    deliveryAddress: row.delivery_address || "No delivery address provided",
+    deliveryAddress: row.delivery_address ?? "",
     timeline: [
       {
         title: "Order placed",
@@ -701,6 +701,21 @@ export default function DashboardOrders() {
     const start = (currentPage - 1) * PAGE_SIZE;
     return filteredOrders.slice(start, start + PAGE_SIZE);
   }, [filteredOrders, currentPage]);
+
+  const saveInlinePaymentStatus = async () => {
+    if (!selectedOrder) return;
+    try {
+      const updated = await UpdateOrder(selectedOrder.id, { payment_status: newStatus });
+      if (updated) {
+        setOrders((prev) => prev.map((o, index) =>
+          o.id === selectedOrder.id ? mapSupabaseOrderToOrderItem(updated, index) : o,
+        ));
+      }
+      setEditingStatus(false);
+    } catch (err) {
+      window.alert(`Failed to update payment: ${err instanceof Error ? err.message : "Unknown error"}`);
+    }
+  };
 
   const deleteOrder = async () => {
     if (!orderToDelete || isDeletingOrder) return;
@@ -1355,17 +1370,7 @@ export default function DashboardOrders() {
                     isEditingStatus={editingStatus}
                     currentStatus={newStatus}
                     onStatusChange={(status) => setNewStatus(status as "Paid" | "Pending" | "Failed")}
-                    onSaveStatus={() => {
-                      if (!supabase) return;
-                      supabase
-                        .from("orders")
-                        .update({ payment_status: newStatus })
-                        .eq("id", selectedOrder.id)
-                        .then(() => {
-                          setOrders(prev => prev.map(o => o.id === selectedOrder.id ? { ...o, paymentStatus: newStatus } : o));
-                          setEditingStatus(false);
-                        });
-                    }}
+                    onSaveStatus={saveInlinePaymentStatus}
                     onCancelEdit={() => setEditingStatus(false)}
                   />
                 )}
@@ -1392,17 +1397,7 @@ export default function DashboardOrders() {
                 isEditingStatus={editingStatus}
                 currentStatus={newStatus}
                 onStatusChange={(status) => setNewStatus(status as "Paid" | "Pending" | "Failed")}
-                onSaveStatus={() => {
-                  if (!supabase) return;
-                  supabase
-                    .from("orders")
-                    .update({ payment_status: newStatus })
-                    .eq("id", selectedOrder.id)
-                    .then(() => {
-                      setOrders(prev => prev.map(o => o.id === selectedOrder.id ? { ...o, paymentStatus: newStatus } : o));
-                      setEditingStatus(false);
-                    });
-                }}
+                onSaveStatus={saveInlinePaymentStatus}
                 onCancelEdit={() => setEditingStatus(false)}
               />
             </div>
@@ -1458,21 +1453,9 @@ export default function DashboardOrders() {
           order={selectedOrder}
           onClose={() => setIsEditModalOpen(false)}
           onSaved={(updated) => {
-            setOrders((prev) =>
-              prev.map((o) =>
-                o.id === updated.id
-                  ? {
-                      ...o,
-                      paymentStatus: updated.paymentStatus,
-                      orderStatus: updated.orderStatus,
-                      deliveryAddress: updated.deliveryAddress,
-                      deliveryFee: updated.deliveryFee,
-                      deliveryFeeCalculated: updated.deliveryFee !== null,
-                      total: o.subtotal + (updated.deliveryFee ?? 0),
-                    }
-                  : o,
-              ),
-            );
+            setOrders((prev) => prev.map((o, index) =>
+              o.id === updated.id ? mapSupabaseOrderToOrderItem(updated, index) : o,
+            ));
           }}
         />
       )}

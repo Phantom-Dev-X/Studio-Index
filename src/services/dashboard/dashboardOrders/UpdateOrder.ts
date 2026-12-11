@@ -1,4 +1,6 @@
 import supabase from "../../../lib/supabase";
+import type { SupabaseOrderRow } from "./GetOrders";
+import { toDatabaseOrderUpdate } from "./orderEdit";
 
 export type PaymentStatus = "Paid" | "Pending" | "Failed" | "Refunded";
 export type OrderStatus =
@@ -18,7 +20,7 @@ export interface UpdateOrderPayload {
 export async function UpdateOrder(
   orderId: string,
   updates: UpdateOrderPayload,
-): Promise<void> {
+): Promise<SupabaseOrderRow | null> {
   if (!supabase) throw new Error("Supabase not initialized");
   const sb = supabase;
 
@@ -30,29 +32,21 @@ export async function UpdateOrder(
 
   const userId = sessionData.session.user.id;
 
-  const updateData: Record<string, unknown> = {};
-  if (updates.payment_status !== undefined) {
-    updateData.payment_status = updates.payment_status;
-  }
-  if (updates.order_status !== undefined) {
-    updateData.order_status = updates.order_status;
-  }
-  if (updates.delivery_address !== undefined) {
-    updateData.delivery_address = updates.delivery_address;
-  }
-  if (updates.delivery_fee !== undefined) {
-    updateData.delivery_fee = updates.delivery_fee;
-  }
+  const updateData = toDatabaseOrderUpdate(updates);
 
-  if (Object.keys(updateData).length === 0) return;
+  if (Object.keys(updateData).length === 0) return null;
 
-  let { error } = await sb
+  const { data, error } = await sb
     .from("orders")
     .update(updateData)
     .eq("id", orderId)
-    .eq("seller_id", userId);
+    .eq("seller_id", userId)
+    .select("*")
+    .maybeSingle();
 
   if (error) throw new Error(error.message);
+  if (!data) throw new Error("Order was not updated. It may no longer exist or you may not have permission.");
+  return data as SupabaseOrderRow;
 }
 
 export async function DeleteOrder(orderId: string): Promise<void> {

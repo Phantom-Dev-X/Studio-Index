@@ -5,6 +5,8 @@ import {
   type OrderStatus,
   type PaymentStatus,
 } from "../../../../services/dashboard/dashboardOrders/UpdateOrder";
+import { changedOrderFields } from "../../../../services/dashboard/dashboardOrders/orderEdit";
+import type { SupabaseOrderRow } from "../../../../services/dashboard/dashboardOrders/GetOrders";
 
 export interface EditableOrder {
   id: string;
@@ -18,13 +20,7 @@ export interface EditableOrder {
 interface EditOrderModalProps {
   order: EditableOrder;
   onClose: () => void;
-  onSaved: (updated: {
-    id: string;
-    paymentStatus: PaymentStatus;
-    orderStatus: OrderStatus;
-    deliveryAddress: string;
-    deliveryFee: number | null;
-  }) => void;
+  onSaved: (updated: SupabaseOrderRow) => void;
 }
 
 export function EditOrderModal({
@@ -67,7 +63,7 @@ export function EditOrderModal({
 
     const trimmedFee = deliveryFeeInput.trim();
     const parsedFee = trimmedFee === "" ? null : Number(trimmedFee);
-    if (parsedFee !== null && (Number.isNaN(parsedFee) || parsedFee < 0)) {
+    if (parsedFee !== null && (!Number.isFinite(parsedFee) || parsedFee < 0)) {
       setError("Delivery fee must be a valid non-negative number.");
       return;
     }
@@ -76,20 +72,11 @@ export function EditOrderModal({
     setIsSaving(true);
 
     try {
-      await UpdateOrder(order.id, {
-        payment_status: paymentStatus,
-        order_status: orderStatus,
-        delivery_address: deliveryAddress.trim(),
-        delivery_fee: parsedFee,
+      const updates = changedOrderFields(order, {
+        paymentStatus, orderStatus, deliveryAddress, deliveryFee: parsedFee,
       });
-
-      onSaved({
-        id: order.id,
-        paymentStatus,
-        orderStatus,
-        deliveryAddress: deliveryAddress.trim(),
-        deliveryFee: parsedFee,
-      });
+      const updated = await UpdateOrder(order.id, updates);
+      if (updated) onSaved(updated);
       onClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to update order.");
@@ -101,7 +88,7 @@ export function EditOrderModal({
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
-      onClick={onClose}
+      onClick={() => { if (!isSaving) onClose(); }}
     >
       <div
         className="w-full max-w-lg rounded-2xl bg-[#14110c] border border-[#2a2419] shadow-[0_24px_64px_rgba(0,0,0,0.75)] overflow-hidden"
@@ -119,6 +106,7 @@ export function EditOrderModal({
           <button
             type="button"
             onClick={onClose}
+            disabled={isSaving}
             className="w-8 h-8 rounded-lg bg-[#1d1912] hover:bg-[#2a2419] text-[#88837a] hover:text-white flex items-center justify-center transition-colors cursor-pointer"
           >
             <X size={16} weight="bold" />
@@ -148,7 +136,7 @@ export function EditOrderModal({
                   <option value="Paid">Paid</option>
                   <option value="Pending">Pending</option>
                   <option value="Failed">Failed</option>
-                  <option value="Refunded">Refunded</option>
+                  <option value="Refunded" disabled>Refunded (not supported)</option>
                 </select>
               </div>
               <div>
