@@ -1,0 +1,5 @@
+# This workspace contains pre-built static files only (no package.json),
+# so skip the dashboard's `pnpm run build` and publish the files as-is.
+[build]
+  command = "echo 'Pre-built static site, no build step'"
+  publish = "."
