@@ -11,12 +11,14 @@ export interface SellerProfileData {
   business_name?: string | null;
   tagline?: string | null;
   about?: string | null;
+  bio?: string | null;
   support_email?: string | null;
   store_address?: string | null;
   whatsapp_number?: string | null;
   instagram?: string | null;
   twitter?: string | null;
   min_order_amount?: number | null;
+  business_tags?: string[] | null;
 }
 
 export const SELLER_PROFILE_UPDATED_EVENT = "seller-profile-updated";

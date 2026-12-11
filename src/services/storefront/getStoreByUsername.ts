@@ -1,7 +1,11 @@
 import { supabaseFunctions } from './storeService.ts';
 import { supabaseProductImageUrl } from '../../utils/supabaseImage';
 
-export async function getStoreByUserName(setProductsArray: (products: any) => void, username: string) {
+export async function getStoreByUserName(
+    setProductsArray: (products: any) => void,
+    username: string,
+    setSellerInfo?: (info: any) => void
+) {
     const res: any = await supabaseFunctions.getSellersProducts(username)
 
     if (res === null) {
@@ -22,7 +26,10 @@ export async function getStoreByUserName(setProductsArray: (products: any) => vo
         setProductsArray(AMAKA_PRODUCTS)
     }
     if (res) {
-
         setProductsArray(res.products)
+        if (setSellerInfo) {
+            const { products, ...sellerInfo } = res;
+            setSellerInfo(sellerInfo);
+        }
     }
 }

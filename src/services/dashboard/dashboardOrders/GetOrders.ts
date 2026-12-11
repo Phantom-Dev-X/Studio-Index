@@ -23,6 +23,32 @@ export interface SupabaseOrderRow {
   created_at?: string | null;
 }
 
+export async function GetOrdersByDeliveryFeeStatus(
+  status: "calculated" | "not_calculated",
+): Promise<SupabaseOrderRow[]> {
+  if (!supabase) return [];
+  const sb = supabase!;
+  const { data: sessionData, error: sessionError } = await sb.auth.getSession();
+  if (sessionError || !sessionData.session) {
+    console.log("Failed to get session:", sessionError?.message);
+    return [];
+  }
+
+  const userId = sessionData.session.user.id;
+
+  const { data, error } = await sb.rpc("get_orders_by_delivery_fee_status", {
+    p_seller_id: userId,
+    p_status: status,
+  });
+
+  if (error) {
+    console.log("Failed to get orders by delivery fee status:", error.message);
+    return [];
+  }
+
+  return (data as SupabaseOrderRow[]) ?? [];
+}
+
 export async function GetOrders(): Promise<SupabaseOrderRow[]> {
   if (!supabase) return [];
   const sb = supabase!;
@@ -42,21 +68,10 @@ export async function GetOrders(): Promise<SupabaseOrderRow[]> {
     .eq("seller_id", userId)
     .order("created_at", { ascending: false });
 
-  if (!error) {
-    return (data as SupabaseOrderRow[]) ?? [];
-  }
-
-  // Fallback in case the table is named singular "order"
-  const { data: fallbackData, error: fallbackError } = await sb
-    .from("order")
-    .select("*")
-    .eq("seller_id", userId)
-    .order("created_at", { ascending: false });
-
-  if (fallbackError) {
-    console.log("Failed in getting orders:", fallbackError.message);
+  if (error) {
+    console.log("Failed in getting orders:", error.message);
     return [];
   }
 
-  return (fallbackData as SupabaseOrderRow[]) ?? [];
+  return (data as SupabaseOrderRow[]) ?? [];
 }

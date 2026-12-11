@@ -1,19 +1,28 @@
 import { BagIcon, XIcon } from "@phosphor-icons/react";
 import { addToCart } from "../../../services/storefront/cartService";
-import { useState } from "react";
+import supabase from "../../../lib/supabase";
 import { SendWhatappMsg } from "../../../services/storefront/SendWhatappMsg";
 import { formatMoney } from "../../../utils/formatCurrency";
 import { naijaData } from "../../../lib/nigeriaData";
+import { useState } from "react";
 
 interface BagPageProps {
     isOpen?: boolean;
     onClose?: () => void;
+    phoneNumber?: string;
 }
 
-export function BagPage({ isOpen = true, onClose }: BagPageProps) {
+export function BagPage({ isOpen = true, onClose, phoneNumber }: BagPageProps) {
     const [selected, setSelected] = useState('Select State')
     const [selectedLga, setSelectedLga] = useState('Select Local Govt / City')
     const [reload, setReload] = useState(false);
+    const [customerName, setCustomerName] = useState('');
+    const [customerPhone, setCustomerPhone] = useState('');
+    const [customerEmail, setCustomerEmail] = useState('');
+    const [deliveryAddress, setDeliveryAddress] = useState('');
+    const [error, setError] = useState<string | null>(null);
+    const [submitting, setSubmitting] = useState(false);
+
     function getTotal(): number {
         let total = 0;
         const cart = JSON.parse(localStorage.getItem('cart') || '[]');
@@ -27,6 +36,103 @@ export function BagPage({ isOpen = true, onClose }: BagPageProps) {
     const cartStr = localStorage.getItem('cart');
     const cart: any[] = cartStr ? JSON.parse(cartStr) : [];
 
+    const handleSendOrder = async () => {
+        setError(null);
+
+        if (!cart || cart.length === 0) {
+            setError('Your bag is empty.');
+            return;
+        }
+        if (!customerName.trim()) {
+            setError('Please enter your name.');
+            return;
+        }
+        if (selected === 'Select State' || !selected) {
+            setError('Please select your state.');
+            return;
+        }
+        if (selectedLga === 'Select Local Govt / City' || !selectedLga) {
+            setError('Please select your Local Government / City.');
+            return;
+        }
+        if (!deliveryAddress.trim()) {
+            setError('Please enter your delivery address.');
+            return;
+        }
+
+        setSubmitting(true);
+        try {
+            // Build order items from cart
+            const orderItems = cart.map((item: any) => ({
+                product_id: item.id || null,
+                product_name: item.name,
+                product_image_url: item.image_url || null,
+                quantity: item.quantity || 1,
+                unit_price: item.price || 0,
+            }));
+
+            const subtotal = cart.reduce((acc: number, item: any) => acc + ((item.price || 0) * (item.quantity || 1)), 0);
+
+            // Determine seller_id from the session / store context
+            // We create the order linked to the store (seller). phoneNumber is passed in for WhatsApp.
+            const sellerId = cart[0]?.seller_id || null;
+
+            if (!supabase) {
+                throw new Error('Supabase is not configured');
+            }
+
+            const { data: order, error: orderError } = await supabase
+                .from('orders')
+                .insert({
+                    seller_id: sellerId,
+                    customer_name: customerName.trim(),
+                    customer_phone: customerPhone.trim() || null,
+                    customer_email: customerEmail.trim() || null,
+                    delivery_address: `${deliveryAddress.trim()}, ${selectedLga}, ${selected}`,
+                    subtotal: subtotal,
+                    delivery_fee: null, // Set to NULL for "not calculated"
+                    total_amount: subtotal,
+                    currency: 'NGN',
+                    payment_status: 'pending',
+                    status: 'pending',
+                    order_image_url: null,
+                })
+                .select()
+                .single();
+
+            if (orderError || !order) {
+                throw orderError || new Error('Failed to create order');
+            }
+
+            // Insert order items
+            const itemsToInsert = orderItems.map(item => ({
+                order_id: order.id,
+                ...item,
+            }));
+
+            const { error: itemsError } = await supabase
+                .from('order_items')
+                .insert(itemsToInsert);
+
+            if (itemsError) {
+                console.error('Order items insert error:', itemsError);
+                // Non-fatal: order created but items failed — still notify
+            }
+
+            // Open WhatsApp with order id as sessionId
+            SendWhatappMsg(order.id, phoneNumber || '2349169637488', selected, selectedLga);
+
+            // Clear cart after successful order
+            localStorage.setItem('cart', '[]');
+            window.dispatchEvent(new Event('cartUpdated'));
+            window.dispatchEvent(new Event('totalUpdated'));
+            onClose?.();
+        } catch (err: any) {
+            setError(err.message || 'Something went wrong. Please try again.');
+        } finally {
+            setSubmitting(false);
+        }
+    };
 
     return (
         <div
@@ -101,8 +207,8 @@ export function BagPage({ isOpen = true, onClose }: BagPageProps) {
                                     </div>
                                 </div>
                                 )
-
                             )
+
                         })}
 
                         {/* WhatsApp Dispatch Info Div */}
@@ -115,6 +221,26 @@ export function BagPage({ isOpen = true, onClose }: BagPageProps) {
                             <input
                                 type="text"
                                 placeholder="Your Name (e.g. Omotolani)"
+                                value={customerName}
+                                onChange={(e) => setCustomerName(e.target.value)}
+                                className="w-full px-3 py-2 text-xs bg-[#0a0a0a] border border-[#27272a] rounded-lg text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400 transition-colors"
+                            />
+
+                            {/* Customer Phone (Optional) */}
+                            <input
+                                type="tel"
+                                placeholder="Phone Number (Optional)"
+                                value={customerPhone}
+                                onChange={(e) => setCustomerPhone(e.target.value)}
+                                className="w-full px-3 py-2 text-xs bg-[#0a0a0a] border border-[#27272a] rounded-lg text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400 transition-colors"
+                            />
+
+                            {/* Customer Email (Optional) */}
+                            <input
+                                type="email"
+                                placeholder="Email Address (Optional)"
+                                value={customerEmail}
+                                onChange={(e) => setCustomerEmail(e.target.value)}
                                 className="w-full px-3 py-2 text-xs bg-[#0a0a0a] border border-[#27272a] rounded-lg text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400 transition-colors"
                             />
 
@@ -147,8 +273,17 @@ export function BagPage({ isOpen = true, onClose }: BagPageProps) {
                             <input
                                 type="text"
                                 placeholder="Delivery Address Line"
+                                value={deliveryAddress}
+                                onChange={(e) => setDeliveryAddress(e.target.value)}
                                 className="w-full px-3 py-2 text-xs bg-[#0a0a0a] border border-[#27272a] rounded-lg text-white placeholder-zinc-500 focus:outline-none focus:border-amber-400 transition-colors"
                             />
+
+                            {/* Error message */}
+                            {error && (
+                                <p className="text-[11px] text-[#ef4444] font-medium bg-[#ef4444]/10 border border-[#ef4444]/20 rounded px-2 py-1">
+                                    {error}
+                                </p>
+                            )}
                         </div>
                     </div>
 
@@ -164,13 +299,21 @@ export function BagPage({ isOpen = true, onClose }: BagPageProps) {
                             </p>
                         </div>
 
+                        <p className="text-[10px] text-zinc-500 italic text-center">
+                            * Total excludes delivery charges. The seller will set the fee later.
+                        </p>
+
                         {/* Second Div: Button to Send Order to WhatsApp */}
                         <button
                             type="button"
-                            onClick={() => SendWhatappMsg('123456fnfjnjdd', '2349169637488', selected, selectedLga)}
-                            className="w-full h-[30px] bg-[#10b981] hover:bg-[#059669] text-black font-bold text-xs rounded-lg flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md"
+                            disabled={submitting}
+                            onClick={handleSendOrder}
+                            className={`w-full h-[30px] text-black font-bold text-xs rounded-lg flex items-center justify-center transition-all duration-200 cursor-pointer shadow-md ${submitting
+                                ? 'bg-[#6b7280] cursor-not-allowed'
+                                : 'bg-[#10b981] hover:bg-[#059669]'
+                                }`}
                         >
-                            Send Official Order to WhatsApp
+                            {submitting ? 'Creating Order...' : 'Send Official Order to WhatsApp'}
                         </button>
                     </div>
                 </div>

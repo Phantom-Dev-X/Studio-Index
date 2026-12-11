@@ -139,10 +139,11 @@ export default function DashboardSettings() {
     setStoreName(p?.store_name || "");
     setStoreSlug(p?.username || "");
     setStoreTagline(p?.tagline || "");
-    setStoreBio(p?.about || "");
+    setStoreBio(p?.bio || p?.about || "");
     setStoreEmail(p?.support_email || p?.email || authEmail || "");
     setStorePhone(p?.whatsapp_number || p?.phone || "");
     setStoreAddress(p?.store_address || "");
+    setStoreCategory(p?.business_tags?.[0] || "Luxury Lifestyle & Electronics");
     setInstagram(p?.instagram || "");
     setTwitter(p?.twitter || "");
     setWhatsappBiz(p?.whatsapp_number || "");
@@ -307,12 +308,16 @@ export default function DashboardSettings() {
         username: storeSlug.trim() || null,
         tagline: storeTagline.trim() || null,
         about: storeBio.trim() || null,
+        bio: storeBio.trim() || null,
         support_email: storeEmail.trim() || null,
         whatsapp_number: (whatsappBiz || storePhone).trim() || null,
         store_address: storeAddress.trim() || null,
         instagram: instagram.trim() || null,
         twitter: twitter.trim() || null,
         min_order_amount: Math.max(0, Number(minOrderAmount) || 0),
+        business_tags: [storeCategory, storeTagline].filter(
+          (t) => t && t.trim() !== "",
+        ),
       });
       setLoadedProfile((prev) => ({ ...prev, profile: updated }));
       showToast("Settings saved successfully!");

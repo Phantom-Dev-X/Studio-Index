@@ -65,6 +65,10 @@ const DashboardSettings = lazy(
   () =>
     import("./components/privateComponets/dashboard/dashboardSettings/DashboardSettings"),
 );
+const MyStoreContent = lazy(
+  () =>
+    import("./components/privateComponets/dashboard/dashboardMyStore/MyStoreContent"),
+);
 
 // Dashboard Layout (persistent sidebar + header)
 const DashboardLayout = lazy(() => import("./components/privateComponets/dashboard/dashboardHome/DashboardLayout"));
@@ -96,6 +100,7 @@ export default function App() {
             <Route path="/dashboard/analytics" element={<DashboardAnalytics />} />
             <Route path="/dashboard/promotions" element={<DashboardPromotions />} />
             <Route path="/dashboard/settings" element={<DashboardSettings />} />
+            <Route path="/dashboard/mystore" element={<MyStoreContent />} />
           </Route>
         </Routes>
       </Suspense>

@@ -17,6 +17,7 @@ import {
   UserIcon,
   GearIcon,
   SignOutIcon,
+  BrowsersIcon,
 } from "@phosphor-icons/react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { supabaseProductImageUrl } from "../../../../utils/supabaseImage";
@@ -39,6 +40,7 @@ export interface NavItem {
 
 const defaultNavItems: NavItem[] = [
   { id: "Dashboard", label: "Dashboard", icon: HouseIcon, to: "/dashboard" },
+  { id: "MyStore", label: "My Store", icon: BrowsersIcon, to: "/dashboard/mystore" },
   {
     id: "Products",
     label: "Products",

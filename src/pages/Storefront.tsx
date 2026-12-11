@@ -12,6 +12,7 @@ import BagPage from "../components/privateComponets/storefront/BagPage";
 
 export default function Storefront() {
   const [ProductsArray, setProductsArray] = useState<any[] | null>(null);
+  const [sellerInfo, setSellerInfo] = useState<any>(null);
   const [isBagOpen, setIsBagOpen] = useState<boolean>(false);
   const { username } = useParams();
   const [count, setCount] = useState(0)
@@ -34,7 +35,7 @@ export default function Storefront() {
 
   useEffect(() => {
     if (username) {
-      getStoreByUserName(setProductsArray, username)
+      getStoreByUserName(setProductsArray, username, setSellerInfo)
     }
   }, [username])
 
@@ -57,7 +58,7 @@ export default function Storefront() {
           <FloatingFooter />
         </div>
         <Footer />
-        <BagPage isOpen={isBagOpen} onClose={() => setIsBagOpen(false)} />
+        <BagPage isOpen={isBagOpen} onClose={() => setIsBagOpen(false)} phoneNumber={sellerInfo?.whatsapp_number || undefined} />
       </div> : (
         <div
           className='flex w-full min-h-svh text-center justify-center items-center text-amber-50 animate-pulse'

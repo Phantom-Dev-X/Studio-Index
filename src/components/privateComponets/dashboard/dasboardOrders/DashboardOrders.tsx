@@ -12,6 +12,7 @@ import {
   MagnifyingGlass,
   WhatsappLogo,
   MapPin,
+  Envelope,
   EnvelopeSimple,
   DotsThree,
   X,
@@ -19,8 +20,11 @@ import {
   Check,
   WarningCircle,
 } from "@phosphor-icons/react";
-import { GetOrders } from "../../../../services/dashboard/dashboardOrders/GetOrders";
+import { GetOrders, GetOrdersByDeliveryFeeStatus } from "../../../../services/dashboard/dashboardOrders/GetOrders";
 import type { SupabaseOrderRow } from "../../../../services/dashboard/dashboardOrders/GetOrders";
+import { DeleteOrder } from "../../../../services/dashboard/dashboardOrders/UpdateOrder";
+import { EditOrderModal } from "./EditOrderModal";
+import supabase from "../../../../lib/supabase";
 
 /* ─── Interfaces ─── */
 type OrderStatus = "Pending" | "Processing" | "Shipped" | "Delivered" | "Cancelled";
@@ -54,7 +58,8 @@ interface OrderItem {
   rawCreatedAt?: string | null;
   subtotal: number;
   total: number;
-  deliveryFee: number;
+  deliveryFee: number | null;
+  deliveryFeeCalculated: boolean;
   paymentStatus: PaymentStatus;
   paymentMethod: string;
   orderStatus: OrderStatus;
@@ -94,9 +99,19 @@ function StatSparkline({ color, pathD }: { color: string; pathD: string }) {
 function OrderDetailsView({
   order,
   onClose,
+  isEditingStatus,
+  currentStatus,
+  onStatusChange,
+  onSaveStatus,
+  onCancelEdit,
 }: {
   order: OrderItem;
   onClose?: () => void;
+  isEditingStatus?: boolean;
+  currentStatus?: string;
+  onStatusChange?: (status: string) => void;
+  onSaveStatus?: () => void;
+  onCancelEdit?: () => void;
 }) {
   return (
     <div className="space-y-4 text-white">
@@ -131,22 +146,35 @@ function OrderDetailsView({
           </p>
         </div>
         <div className="shrink-0">
-          {order.paymentStatus === "Paid" && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/30 text-xs font-semibold">
-              <Check size={13} weight="bold" />
-              <span>Paid</span>
-            </span>
-          )}
-          {order.paymentStatus === "Pending" && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#ff941c]/15 text-[#ff941c] border border-[#ff941c]/30 text-xs font-semibold">
-              <Clock size={13} weight="bold" />
-              <span>Pending</span>
-            </span>
-          )}
-          {order.paymentStatus === "Failed" && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30 text-xs font-semibold">
-              <WarningCircle size={13} weight="bold" />
-              <span>Failed</span>
+          {isEditingStatus ? (
+            <div className="flex items-center gap-2">
+              <select
+                value={currentStatus || order.paymentStatus}
+                onChange={(e) => onStatusChange?.(e.target.value as "Paid" | "Pending" | "Failed")}
+                className="px-2 py-1 text-xs bg-[#0a0a0a] border border-[#27272a] rounded-lg text-white focus:outline-none focus:border-amber-400 cursor-pointer"
+              >
+                <option value="Paid">Paid</option>
+                <option value="Pending">Pending</option>
+                <option value="Failed">Failed</option>
+              </select>
+              <button
+                type="button"
+                onClick={onSaveStatus}
+                className="px-2.5 py-1 bg-[#10b981] text-[#111111] text-xs font-bold rounded-lg hover:bg-[#34d399] transition-colors cursor-pointer"
+              >
+                Save
+              </button>
+              <button
+                type="button"
+                onClick={onCancelEdit}
+                className="px-2.5 py-1 text-xs text-[#ef4444] hover:bg-[#ef4444]/20 rounded-lg transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <span className={`text-xs font-semibold ${order.paymentStatus === "Paid" ? "text-[#10b981]" : order.paymentStatus === "Failed" ? "text-rose-400" : "text-[#ff941c]"}`}>
+              {order.paymentStatus}
             </span>
           )}
         </div>
@@ -166,26 +194,55 @@ function OrderDetailsView({
             </p>
             <p className="text-[11px] text-[#88837a] truncate flex items-center gap-1 mt-0.5">
               <EnvelopeSimple size={12} />
-              <span>{order.customer.email}</span>
+              <span>{order.customer.email || "Email not given"}</span>
             </p>
             <p className="text-[11px] text-[#88837a] truncate flex items-center gap-1 mt-0.5">
               <Phone size={12} />
-              <span>{order.customer.phone}</span>
+              <span>{order.customer.phone || "Phone number not given"}</span>
             </p>
           </div>
         </div>
 
-        {/* WhatsApp Action button */}
-        <a
-          href={`https://wa.me/${order.customer.phone.replace(/[^0-9]/g, "")}`}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[#25d366]/15 hover:bg-[#25d366]/25 border border-[#25d366]/35 text-[#25d366] text-[11px] font-semibold transition-all duration-200 cursor-pointer shrink-0 text-center leading-tight"
-        >
-          <WhatsappLogo size={14} weight="fill" />
-          <span className="hidden sm:inline">Contact on WhatsApp</span>
-          <span className="sm:hidden">WhatsApp</span>
-        </a>
+        {/* Contact Actions */}
+        <div className="flex flex-wrap gap-2 shrink-0">
+          {/* WhatsApp Action button */}
+          {order.customer.phone ? (
+            <a
+              href={`https://wa.me/${order.customer.phone.replace(/[^0-9]/g, "")}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[#25d366]/15 hover:bg-[#25d366]/25 border border-[#25d366]/35 text-[#25d366] text-[11px] font-semibold transition-all duration-200 cursor-pointer text-center leading-tight"
+            >
+              <WhatsappLogo size={14} weight="fill" />
+              <span className="hidden sm:inline">WhatsApp</span>
+              <span className="sm:hidden">WA</span>
+            </a>
+          ) : (
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-zinc-800/50 border border-zinc-700/50 text-zinc-500 text-[11px] font-semibold cursor-not-allowed opacity-50 grayscale">
+              <WhatsappLogo size={14} weight="fill" />
+              <span className="hidden sm:inline">WhatsApp</span>
+              <span className="sm:hidden">WA</span>
+            </div>
+          )}
+
+          {/* Email Action button */}
+          {order.customer.email ? (
+            <a
+              href={`mailto:${order.customer.email}`}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-blue-500/15 hover:bg-blue-500/25 border border-blue-500/35 text-blue-400 text-[11px] font-semibold transition-all duration-200 cursor-pointer text-center leading-tight"
+            >
+              <Envelope size={14} weight="fill" />
+              <span className="hidden sm:inline">Email</span>
+              <span className="sm:hidden">@</span>
+            </a>
+          ) : (
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-zinc-800/50 border border-zinc-700/50 text-zinc-500 text-[11px] font-semibold cursor-not-allowed opacity-50 grayscale">
+              <Envelope size={14} weight="fill" />
+              <span className="hidden sm:inline">Email</span>
+              <span className="sm:hidden">@</span>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Product Item Row */}
@@ -227,7 +284,7 @@ function OrderDetailsView({
         <div className="flex justify-between text-[#88837a]">
           <span>Delivery</span>
           <span className="text-white font-medium">
-            ₦{order.deliveryFee.toLocaleString()}
+            {order.deliveryFee !== null ? `₦${order.deliveryFee.toLocaleString()}` : "Not set"}
           </span>
         </div>
         <div className="flex justify-between text-sm sm:text-base font-bold text-white pt-1 border-t border-[#1c1811]">
@@ -294,13 +351,24 @@ function OrderDetailsView({
 
       {/* Action Buttons */}
       <div className="space-y-2 pt-2 border-t border-[#1c1811]">
-        <a
-          href={`mailto:${order.customer.email}`}
-          className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#14120e] hover:bg-[#1c1812] border border-[#231e15] hover:border-[#f6b91c]/30 text-white font-medium text-xs sm:text-sm transition-all duration-200 cursor-pointer no-underline text-center"
-        >
-          <EnvelopeSimple size={16} />
-          <span>Contact customer</span>
-        </a>
+        {order.customer.email ? (
+          <a
+            href={`mailto:${order.customer.email}`}
+            className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#14120e] hover:bg-[#1c1812] border border-[#231e15] hover:border-[#f6b91c]/30 text-white font-medium text-xs sm:text-sm transition-all duration-200 cursor-pointer no-underline text-center"
+          >
+            <EnvelopeSimple size={16} />
+            <span>Contact customer</span>
+          </a>
+        ) : (
+          <button
+            type="button"
+            disabled
+            className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-zinc-800/50 border border-zinc-700/50 text-zinc-500 opacity-50 cursor-not-allowed font-medium text-xs sm:text-sm transition-all duration-200 grayscale"
+          >
+            <EnvelopeSimple size={16} />
+            <span>Contact customer</span>
+          </button>
+        )}
       </div>
     </div>
   );
@@ -397,9 +465,11 @@ function mapSupabaseOrderToOrderItem(
   const paymentStatus = normalizePaymentStatus(row.payment_status);
   const orderStatus = normalizeOrderStatus(row.order_status, paymentStatus);
   const quantity = Number(row.quantity ?? 1) || 1;
-  const deliveryFee = Number(row.delivery_fee ?? 0) || 0;
+  const deliveryFee = row.delivery_fee !== null && row.delivery_fee !== undefined ? Number(row.delivery_fee) : null;
+  const deliveryFeeCalculated = deliveryFee !== null;
+  const displayDeliveryFee = deliveryFee ?? 0;
   const total = Number(row.total_amount ?? row.total ?? row.subtotal ?? 0) || 0;
-  const unitPrice = Math.max(0, Math.round((total - deliveryFee) / quantity));
+  const unitPrice = Math.max(0, Math.round((total - displayDeliveryFee) / quantity));
   const productName = row.product_name?.trim() || "Store Order";
   const createdDate = row.created_at ? new Date(row.created_at) : null;
   const formattedDate =
@@ -411,7 +481,7 @@ function mapSupabaseOrderToOrderItem(
       })
       : "—";
 
-  const subtotal = Number(row.subtotal ?? Math.max(0, total - deliveryFee)) || 0;
+  const subtotal = Number(row.subtotal ?? Math.max(0, total - displayDeliveryFee)) || 0;
   const isPaid = paymentStatus === "Paid";
 
   return {
@@ -421,8 +491,8 @@ function mapSupabaseOrderToOrderItem(
       name: customerName,
       initials: getInitials(customerName),
       avatarColor: AVATAR_COLORS[index % AVATAR_COLORS.length],
-      email: row.customer_email || "No email provided",
-      phone: row.customer_phone || "No phone",
+      email: row.customer_email || "",
+      phone: row.customer_phone || "",
     },
     product: {
       name: productName,
@@ -438,6 +508,7 @@ function mapSupabaseOrderToOrderItem(
     subtotal,
     total,
     deliveryFee,
+    deliveryFeeCalculated,
     paymentStatus,
     paymentMethod: row.payment_method || `${paymentStatus} · Online`,
     orderStatus,
@@ -466,19 +537,34 @@ export default function DashboardOrders() {
   const [isMobileModalOpen, setIsMobileModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [paymentFilter, setPaymentFilter] = useState<string>("All");
+  const [deliveryFilter, setDeliveryFilter] = useState<string>("All");
   const [statsDateRange, setStatsDateRange] = useState<DateRangeValue>("all_time");
   const [tableDateRange, setTableDateRange] = useState<DateRangeValue>("all_time");
   const [isStatsDateOpen, setIsStatsDateOpen] = useState(false);
   const [isPaymentDropdownOpen, setIsPaymentDropdownOpen] = useState(false);
+  const [isDeliveryDropdownOpen, setIsDeliveryDropdownOpen] = useState(false);
   const [isTableDateOpen, setIsTableDateOpen] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const PAGE_SIZE = 10;
+  const [isOrderActionsOpen, setIsOrderActionsOpen] = useState(false);
+  const [orderActionsTargetId, setOrderActionsTargetId] = useState<string>("");
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editingStatus, setEditingStatus] = useState<boolean>(false);
+  const [newStatus, setNewStatus] = useState<"Paid" | "Pending" | "Failed">("Pending");
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [orderToDelete, setOrderToDelete] = useState<string | null>(null);
+  const [isDeletingOrder, setIsDeletingOrder] = useState(false);
 
   useEffect(() => {
     async function loadOrders() {
       setLoading(true);
       try {
-        const rows = await GetOrders();
+        const rows =
+          deliveryFilter === "Calculated" || deliveryFilter === "Not Calculated"
+            ? await GetOrdersByDeliveryFeeStatus(
+              deliveryFilter === "Calculated" ? "calculated" : "not_calculated",
+            )
+            : await GetOrders();
         const mapped = rows.map(mapSupabaseOrderToOrderItem);
         setOrders(mapped);
         if (mapped.length > 0) {
@@ -492,23 +578,27 @@ export default function DashboardOrders() {
     }
 
     loadOrders();
-  }, []);
+  }, [deliveryFilter]);
 
   useEffect(() => {
-    if (!isStatsDateOpen && !isPaymentDropdownOpen && !isTableDateOpen) return;
+    if (!isStatsDateOpen && !isPaymentDropdownOpen && !isDeliveryDropdownOpen && !isTableDateOpen && !isOrderActionsOpen) return;
     function handleOutside(e: MouseEvent) {
       const target = e.target as HTMLElement | null;
-      if (!target?.closest("[data-orders-dropdown]")) {
+      if (!target?.closest("[data-orders-dropdown]") && !target?.closest("[data-order-actions]")) {
         setIsStatsDateOpen(false);
         setIsPaymentDropdownOpen(false);
+        setIsDeliveryDropdownOpen(false);
         setIsTableDateOpen(false);
+        setIsOrderActionsOpen(false);
       }
     }
     function handleEsc(e: KeyboardEvent) {
       if (e.key === "Escape") {
         setIsStatsDateOpen(false);
         setIsPaymentDropdownOpen(false);
+        setIsDeliveryDropdownOpen(false);
         setIsTableDateOpen(false);
+        setIsOrderActionsOpen(false);
       }
     }
     document.addEventListener("mousedown", handleOutside);
@@ -517,7 +607,7 @@ export default function DashboardOrders() {
       document.removeEventListener("mousedown", handleOutside);
       document.removeEventListener("keydown", handleEsc);
     };
-  }, [isStatsDateOpen, isPaymentDropdownOpen, isTableDateOpen]);
+  }, [isStatsDateOpen, isPaymentDropdownOpen, isDeliveryDropdownOpen, isTableDateOpen, isOrderActionsOpen]);
 
   const statsOrders = useMemo(
     () => orders.filter((o) => matchesDateRange(o.rawCreatedAt, statsDateRange)),
@@ -584,6 +674,10 @@ export default function DashboardOrders() {
       // Payment filter
       if (paymentFilter !== "All" && order.paymentStatus !== paymentFilter) return false;
 
+      // Delivery Fee filter
+      if (deliveryFilter === "Calculated" && !order.deliveryFeeCalculated) return false;
+      if (deliveryFilter === "Not Calculated" && order.deliveryFeeCalculated) return false;
+
       // Search query
       if (searchQuery.trim()) {
         const query = searchQuery.toLowerCase();
@@ -595,7 +689,7 @@ export default function DashboardOrders() {
 
       return true;
     });
-  }, [orders, tableDateRange, paymentFilter, searchQuery]);
+  }, [orders, tableDateRange, paymentFilter, deliveryFilter, searchQuery]);
 
   const totalPages = Math.max(1, Math.ceil(filteredOrders.length / PAGE_SIZE));
 
@@ -607,6 +701,30 @@ export default function DashboardOrders() {
     const start = (currentPage - 1) * PAGE_SIZE;
     return filteredOrders.slice(start, start + PAGE_SIZE);
   }, [filteredOrders, currentPage]);
+
+  const deleteOrder = async () => {
+    if (!orderToDelete || isDeletingOrder) return;
+    setIsDeletingOrder(true);
+    try {
+      await DeleteOrder(orderToDelete);
+      setOrders((prev) => prev.filter((o) => o.id !== orderToDelete));
+      if (selectedOrderId === orderToDelete) {
+        setSelectedOrderId("");
+        setIsMobileModalOpen(false);
+      }
+      setIsDeleteModalOpen(false);
+      setOrderToDelete(null);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Failed to delete order.";
+      console.error("Delete order error:", message);
+      setIsDeleteModalOpen(false);
+      setOrderToDelete(null);
+      window.alert(`Failed to delete order: ${message}`);
+    } finally {
+      setIsDeletingOrder(false);
+    }
+  };
 
   const handleExportOrders = () => {
     if (filteredOrders.length === 0) return;
@@ -942,6 +1060,46 @@ export default function DashboardOrders() {
                 )}
               </div>
 
+              {/* Delivery Fee Dropdown */}
+              <div data-orders-dropdown className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsDeliveryDropdownOpen((prev) => !prev);
+                    setIsPaymentDropdownOpen(false);
+                    setIsTableDateOpen(false);
+                    setIsStatsDateOpen(false);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#110f0c] border border-[#231e15] hover:border-[#f6b91c]/40 text-[#d4cfc5] text-xs font-medium transition-all duration-200 cursor-pointer"
+                >
+                  <span>{deliveryFilter === "All" ? "Delivery Fee" : deliveryFilter}</span>
+                  <CaretDown size={13} className="text-[#88837a]" />
+                </button>
+                {isDeliveryDropdownOpen && (
+                  <div className="absolute right-0 top-full mt-1.5 w-44 bg-[#14120e] border border-[#231e15] rounded-xl shadow-2xl py-1 z-50">
+                    {[
+                      { value: "All", label: "All Delivery Fee Status" },
+                      { value: "Calculated", label: "Delivery Fee Calculated" },
+                      { value: "Not Calculated", label: "Delivery Fee Not Calculated" },
+                    ].map((opt) => (
+                      <div
+                        key={opt.value}
+                        onClick={() => {
+                          setDeliveryFilter(opt.value);
+                          setIsDeliveryDropdownOpen(false);
+                        }}
+                        className={`px-3 py-1.5 text-xs cursor-pointer hover:bg-[#1f1b13] hover:text-[#f6b91c] ${deliveryFilter === opt.value
+                          ? "text-[#f6b91c] font-semibold"
+                          : "text-[#b0aaa0]"
+                          }`}
+                      >
+                        {opt.label}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               {/* Table Date Dropdown */}
               <div data-orders-dropdown className="relative">
                 <button
@@ -1063,41 +1221,75 @@ export default function DashboardOrders() {
 
                             {/* Total */}
                             <td className="py-3.5 px-4 font-bold text-white whitespace-nowrap">
-                              ₦{order.total.toLocaleString()}
+                              <div className="text-xs">
+                                ₦{order.total.toLocaleString()}
+                              </div>
+                              {order.deliveryFeeCalculated ? (
+                                <div className="text-[10px] text-[#88837a] mt-0.5">
+                                  incl. delivery ₦{order.deliveryFee?.toLocaleString() ?? 0}
+                                </div>
+                              ) : (
+                                <div className="text-[10px] text-[#ff941c]/80 mt-0.5">
+                                  delivery fee not set
+                                </div>
+                              )}
                             </td>
 
-                            {/* Payment Status Badge */}
+                            {/* Payment Status Text */}
                             <td className="py-3.5 px-4 whitespace-nowrap">
-                              {order.paymentStatus === "Paid" ? (
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#10b981]/15 text-[#10b981] border border-[#10b981]/30 text-xs font-semibold">
-                                  <Check size={12} weight="bold" />
-                                  <span>Paid</span>
-                                </span>
-                              ) : order.paymentStatus === "Failed" ? (
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30 text-xs font-semibold">
-                                  <WarningCircle size={12} weight="bold" />
-                                  <span>Failed</span>
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#ff941c]/15 text-[#ff941c] border border-[#ff941c]/30 text-xs font-semibold">
-                                  <Clock size={12} weight="bold" />
-                                  <span>Pending</span>
-                                </span>
-                              )}
+                              <span className={`text-xs font-semibold ${order.paymentStatus === "Paid" ? "text-[#10b981]" : order.paymentStatus === "Failed" ? "text-rose-400" : "text-[#ff941c]"}`}>
+                                {order.paymentStatus}
+                              </span>
                             </td>
 
                             {/* Action */}
                             <td className="py-3.5 px-4 text-center">
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleOrderClick(order.id);
-                                }}
-                                className="p-1 rounded-lg text-[#88837a] hover:text-[#f6b91c] hover:bg-[#1f1b13] transition-colors cursor-pointer"
-                              >
-                                <DotsThree size={18} weight="bold" />
-                              </button>
+                              <div data-order-actions className="relative">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setOrderActionsTargetId(order.id);
+                                    setIsOrderActionsOpen(true);
+                                  }}
+                                  className="p-1 rounded-lg text-[#88837a] hover:text-[#f6b91c] hover:bg-[#1f1b13] transition-colors cursor-pointer"
+                                >
+                                  <DotsThree size={18} weight="bold" />
+                                </button>
+                                {isOrderActionsOpen && orderActionsTargetId === order.id && (
+                                  <div className="absolute right-0 top-full mt-1.5 w-48 bg-[#14120e] border border-[#231e15] rounded-xl shadow-2xl py-2 z-50">
+                                    <div className="px-3 py-1 text-[10px] text-[#88837a] uppercase tracking-wider font-semibold mb-2 border-b border-[#231e15]">
+                                      Order Actions
+                                    </div>
+                                    <div
+                                      className="px-2 py-1.5 cursor-pointer hover:bg-[#1f1b13] text-[#f6b91c] text-xs font-semibold border-b border-[#231e15]"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setIsOrderActionsOpen(false);
+                                        const targetOrder = orders.find((o) => o.id === orderActionsTargetId);
+                                        if (targetOrder) {
+                                          setSelectedOrderId(targetOrder.id);
+                                        }
+                                        // Open edit modal for both desktop and mobile
+                                        setIsEditModalOpen(true);
+                                      }}
+                                    >
+                                      Edit Order
+                                    </div>
+                                    <div
+                                      className="px-2 py-1.5 cursor-pointer hover:bg-[#1f1b13] text-[#f6b91c] text-xs font-semibold"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        setIsOrderActionsOpen(false);
+                                        setOrderToDelete(orderActionsTargetId);
+                                        setIsDeleteModalOpen(true);
+                                      }}
+                                    >
+                                      Delete Order
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
                             </td>
                           </tr>
                         );
@@ -1158,7 +1350,24 @@ export default function DashboardOrders() {
             <div className="hidden xl:flex xl:col-span-4 flex-col min-h-0 h-full max-h-full xl:max-h-[calc(100vh-270px)] rounded-2xl bg-[#110f0c] border border-[#231e15] overflow-hidden shadow-xl">
               <div className="flex-1 min-h-0 max-h-full overflow-y-auto p-4 sm:p-5 space-y-4 dash-scrollbar">
                 {selectedOrder && (
-                  <OrderDetailsView order={selectedOrder} />
+                  <OrderDetailsView
+                    order={selectedOrder}
+                    isEditingStatus={editingStatus}
+                    currentStatus={newStatus}
+                    onStatusChange={(status) => setNewStatus(status as "Paid" | "Pending" | "Failed")}
+                    onSaveStatus={() => {
+                      if (!supabase) return;
+                      supabase
+                        .from("orders")
+                        .update({ payment_status: newStatus })
+                        .eq("id", selectedOrder.id)
+                        .then(() => {
+                          setOrders(prev => prev.map(o => o.id === selectedOrder.id ? { ...o, paymentStatus: newStatus } : o));
+                          setEditingStatus(false);
+                        });
+                    }}
+                    onCancelEdit={() => setEditingStatus(false)}
+                  />
                 )}
               </div>
             </div>
@@ -1180,10 +1389,92 @@ export default function DashboardOrders() {
               <OrderDetailsView
                 order={selectedOrder}
                 onClose={() => setIsMobileModalOpen(false)}
+                isEditingStatus={editingStatus}
+                currentStatus={newStatus}
+                onStatusChange={(status) => setNewStatus(status as "Paid" | "Pending" | "Failed")}
+                onSaveStatus={() => {
+                  if (!supabase) return;
+                  supabase
+                    .from("orders")
+                    .update({ payment_status: newStatus })
+                    .eq("id", selectedOrder.id)
+                    .then(() => {
+                      setOrders(prev => prev.map(o => o.id === selectedOrder.id ? { ...o, paymentStatus: newStatus } : o));
+                      setEditingStatus(false);
+                    });
+                }}
+                onCancelEdit={() => setEditingStatus(false)}
               />
             </div>
           </div>
         </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {isDeleteModalOpen && orderToDelete && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+          onClick={() => {
+            if (!isDeletingOrder) {
+              setIsDeleteModalOpen(false);
+              setOrderToDelete(null);
+            }
+          }}
+        >
+          {/* Modal Container */}
+          <div
+            className="relative z-10 bg-[#110f0c] border border-[#231e15] rounded-2xl shadow-2xl p-6 max-w-sm w-full animate-in fade-in zoom-in duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 className="text-lg font-bold text-white mb-2">Delete Order</h3>
+            <p className="text-[#b0aaa0] text-sm mb-6">
+              Are you sure you want to delete this order? This cannot be undone.
+            </p>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                disabled={isDeletingOrder}
+                onClick={() => { setIsDeleteModalOpen(false); setOrderToDelete(null); }}
+                className="flex-1 py-2.5 rounded-xl bg-zinc-800/50 border border-zinc-700 text-zinc-400 hover:bg-[#1f1b13] hover:text-white transition-colors cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isDeletingOrder}
+                onClick={() => { deleteOrder(); }}
+                className="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-semibold transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {isDeletingOrder ? "Deleting..." : "Delete Order"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Order Modal */}
+      {isEditModalOpen && selectedOrder && (
+        <EditOrderModal
+          order={selectedOrder}
+          onClose={() => setIsEditModalOpen(false)}
+          onSaved={(updated) => {
+            setOrders((prev) =>
+              prev.map((o) =>
+                o.id === updated.id
+                  ? {
+                      ...o,
+                      paymentStatus: updated.paymentStatus,
+                      orderStatus: updated.orderStatus,
+                      deliveryAddress: updated.deliveryAddress,
+                      deliveryFee: updated.deliveryFee,
+                      deliveryFeeCalculated: updated.deliveryFee !== null,
+                      total: o.subtotal + (updated.deliveryFee ?? 0),
+                    }
+                  : o,
+              ),
+            );
+          }}
+        />
       )}
     </>
   );

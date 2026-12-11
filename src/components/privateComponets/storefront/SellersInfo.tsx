@@ -198,8 +198,10 @@ export function SellersInfo({ username, setIsBagOpen, count }: { username?: stri
     };
 
     function Pills() {
-        const tagsArray = [...infoData.business_tags];
-        if (tagsArray.length === 1) {
+        const tagsArray = infoData.business_tags ? [...infoData.business_tags] : [];
+        if (tagsArray.length === 0) {
+            tagsArray.push('Verified Merchant', 'Standard User');
+        } else if (tagsArray.length === 1) {
             tagsArray.push('Verified Merchant', 'Standard User');
         } else if (tagsArray.length === 2) {
             tagsArray.push('Verified Merchant');
