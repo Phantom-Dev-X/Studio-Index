@@ -31,6 +31,9 @@ export async function getLatestPairingRequest(
     .from("pairing_requests")
     .select("*")
     .eq("seller_id", sellerId)
+    // Only live work is worth resuming. An expired or failed row is history:
+    // resuming it would greet the seller with yesterday's error on every load.
+    .in("status", ["waiting", "code_ready", "connected"])
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
