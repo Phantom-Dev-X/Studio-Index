@@ -9,15 +9,15 @@ import {
   ChatCircleDotsIcon,
   GearSixIcon,
   LockSimpleIcon,
-  CheckCircleIcon,
   LightningIcon,
   ShoppingBagIcon,
   TrendUpIcon,
   UserIcon,
   WhatsappLogoIcon,
 } from "@phosphor-icons/react";
-import { useState } from "react";
 import { Sparkline } from "../dashboardHome/mainContent/sparklinesGraph";
+import ConnectControl from "./ConnectControl";
+import ComingSoon from "../shared/ComingSoon";
 
 const robot = "/whatsapp-robot.png";
 
@@ -126,8 +126,6 @@ const yLabels = ["300", "200", "100", "0"];
 const xLabels = ["Nov 1", "Nov 8", "Nov 15", "Nov 22", "Nov 30"];
 
 export default function WhatsAppAssistantPage() {
-  const [active, setActive] = useState(true);
-  const [notify, setNotify] = useState(false);
 
   return (
     <main className="flex-1 overflow-y-auto bg-[#080706] text-white px-4 sm:px-6 lg:px-8 py-5 lg:py-6 dash-scrollbar">
@@ -166,32 +164,7 @@ export default function WhatsAppAssistantPage() {
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setActive(!active)}
-              className={`self-start hidden lg:flex items-center gap-3 rounded-full border pl-4 pr-2 py-2 cursor-pointer transition-colors ${active
-                ? "border-[#22c55e]/40 bg-[#052e16]/40 text-[#4ade80] lg:border-[#231e15] lg:bg-[#0d0b08] lg:text-white"
-                : "border-[#231e15] bg-[#0d0b08] text-[#a89f88] lg:text-white"
-                }`}
-            >
-              <span
-                className={`w-2.5 h-2.5 rounded-full ${active
-                  ? "bg-[#22c55e] shadow-[0_0_8px_#22c55e]"
-                  : "bg-[#6a6456]"
-                  }`}
-              />
-              <span className="text-sm font-semibold">
-                {active ? "Assistant is Active" : "Assistant is Paused"}
-              </span>
-              <span
-                className={`w-12 h-7 rounded-full p-0.5 flex transition-colors ${active
-                  ? "bg-[#22c55e] lg:bg-[#f6b91c] justify-end"
-                  : "bg-[#2a261d] justify-start"
-                  }`}
-              >
-                <span className="w-6 h-6 rounded-full bg-white shadow" />
-              </span>
-            </button>
+            <ConnectControl />
             <button
               type="button"
               className="lg:hidden self-start inline-flex items-center gap-2 bg-gradient-to-r from-[#ffd35c] to-[#f6b91c] text-[#161100] font-bold rounded-full py-2.5 px-4 text-[clamp(12px,3.5vw,15px)] active:scale-95 transition-transform cursor-pointer"
@@ -605,33 +578,15 @@ export default function WhatsAppAssistantPage() {
               </div>
 
               {/* Coming soon lock */}
-              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center text-center gap-2.5 px-4 rounded-2xl bg-gradient-to-b from-[#0d0b08]/20 via-[#0d0b08]/60 to-[#0d0b08]/80">
-                <span className="relative grid place-items-center w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-br from-[#ffd35c] to-[#f6b91c] text-[#161100] shadow-[0_0_32px_rgba(246,185,28,0.45)]">
-                  <span className="absolute -inset-1.5 rounded-full border border-[#f6b91c]/30" />
-                  <LockSimpleIcon size={24} weight="fill" />
-                </span>
-                <div className="text-[clamp(14px,4.2vw,18px)] font-bold">
-                  Coming Soon
-                </div>
-                <p className="text-[clamp(11px,3.2vw,14px)] text-[#c9c3b4] max-w-[300px] leading-snug">
-                  Deeper performance insights, with inquiries, orders and sales
-                  trends in one view, are on the way.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setNotify(!notify)}
-                  className={`mt-1 inline-flex items-center gap-2 rounded-full px-4 py-2 text-[clamp(11px,3.2vw,14px)] font-bold transition-all cursor-pointer active:scale-95 ${notify
-                    ? "bg-[#22c55e]/15 text-[#4ade80] border border-[#22c55e]/40"
-                    : "bg-gradient-to-r from-[#ffd35c] to-[#f6b91c] text-[#161100]"
-                    }`}
+              <div className="absolute inset-0 z-10">
+                <ComingSoon
+                  className="h-full"
+                  title="Deeper performance insights, soon"
+                  description="Inquiries, orders and sales trends in one view — built to show you what to restock and what to push."
+                  highlights={["Trend view", "Best selling days", "Drop-off points"]}
                 >
-                  {notify ? (
-                    <CheckCircleIcon size={16} weight="fill" />
-                  ) : (
-                    <BellRingingIcon size={16} weight="bold" />
-                  )}
-                  {notify ? "You’re on the list" : "Notify me"}
-                </button>
+                  <div className="h-full w-full" />
+                </ComingSoon>
               </div>
             </div>
           </div>

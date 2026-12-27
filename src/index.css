@@ -1254,3 +1254,13 @@ html[data-perf="low"] [class*="aboutShimmer"] {
 .dash-scrollbar::-webkit-scrollbar-thumb:hover {
     background: #f6b91c44;
 }
+
+/* Locked-overlay light sweep (ComingSoon) */
+@keyframes soonSweep {
+    0%, 55% { left: -45%; }
+    100% { left: 110%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .soon-sweep { animation: none; }
+}
