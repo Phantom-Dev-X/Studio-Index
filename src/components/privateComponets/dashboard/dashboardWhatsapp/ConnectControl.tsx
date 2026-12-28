@@ -126,6 +126,10 @@ export default function ConnectControl() {
         setPhase("connected");
         setAiActive(!store.ai_paused_at);
         setOpen(false);
+      } else {
+        // A "connected" pairing request is history, not a connection. Without a
+        // live session the store is not connected, whatever the old row says.
+        setPhase((current) => (current === "connected" ? "idle" : current));
       }
     })();
 
