@@ -13,6 +13,11 @@ import {
   subscribeToPairingRequest,
   type PairingRequest,
 } from "../../../../services/dashboard/dashboardWhatsapp/pairingService";
+import {
+  getStoreStatus,
+  setAiPaused,
+  subscribeToStore,
+} from "../../../../services/dashboard/dashboardWhatsapp/storeService";
 
 type Phase =
   | "loading"
@@ -107,7 +112,21 @@ export default function ConnectControl() {
 
       const latest = await getLatestPairingRequest(id);
 
-      if (!cancelled) applyRequest(latest);
+      if (cancelled) return;
+
+      if (latest) applyRequest(latest);
+
+      // The store row wins: it is the only place that knows whether the bot is
+      // actually connected right now. A pairing request is history.
+      const store = await getStoreStatus(id);
+
+      if (cancelled) return;
+
+      if (store?.whatsapp_connected_at) {
+        setPhase("connected");
+        setAiActive(!store.ai_paused_at);
+        setOpen(false);
+      }
     })();
 
     return () => {
@@ -148,6 +167,39 @@ export default function ConnectControl() {
       clearTimeout(deadline);
     };
   }, [request, phase, applyRequest]);
+
+  // The bot writes connected/paused into sellers; follow it live.
+  useEffect(() => {
+    if (!sellerId) return;
+
+    let cancelled = false;
+
+    const refreshStore = async () => {
+      const store = await getStoreStatus(sellerId);
+
+      if (cancelled || !store) return;
+
+      setAiActive(!store.ai_paused_at);
+
+      if (store.whatsapp_connected_at) {
+        setPhase("connected");
+        setOpen(false);
+        return;
+      }
+
+      // Disconnected by the bot (unlinked): stop claiming it is connected.
+      setPhase((current) => (current === "connected" ? "idle" : current));
+    };
+
+    const unsubscribe = subscribeToStore(sellerId, () => {
+      void refreshStore();
+    });
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, [sellerId]);
 
   // While the modal is up: Escape closes it, and the page behind stops scrolling.
   useEffect(() => {
@@ -236,6 +288,20 @@ export default function ConnectControl() {
     }
   }
 
+  // Stop AI / Start AI — a real write now, not a local flag.
+  async function toggleAi(next: boolean) {
+    if (!sellerId) return;
+
+    setAiActive(next);
+
+    const ok = await setAiPaused(sellerId, !next);
+
+    if (!ok) {
+      setAiActive(!next);
+      console.error("Could not change the assistant state.");
+    }
+  }
+
   function retry() {
     const clean = onlyDigits(number);
 
@@ -268,12 +334,12 @@ export default function ConnectControl() {
   } else if (connected) {
     if (aiActive) {
       label = "Stop AI";
-      onClick = () => setAiActive(false);
+      onClick = () => void toggleAi(false);
       look =
         "bg-[#1a0d0d] text-[#ff8b8b] border border-[#ef4444]/45 hover:border-[#ef4444]/80";
     } else {
       label = "Start AI";
-      onClick = () => setAiActive(true);
+      onClick = () => void toggleAi(true);
       look =
         "bg-[#0c1a10] text-[#5ee79a] border border-[#22c55e]/45 hover:border-[#22c55e]/80";
     }
